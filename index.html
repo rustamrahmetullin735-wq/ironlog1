@@ -1172,6 +1172,63 @@
         </div>
     </div>
 
+    <!-- ==================== МОДАЛЬНОЕ ОКНО: МОЙ ШАБЛОН ТРЕНИРОВКИ ==================== -->
+    <div id="templateModal" onclick="if(event.target === this) closeTemplateModal()" class="hidden fixed inset-0 z-40 bg-black-80 backdrop-blur-sm flex items-center justify-center p-3 sm-p-4">
+        <div class="bg-dark-900 border border-dark-700 w-full max-w-xl rounded-3xl max-h-88vh flex flex-col overflow-hidden shadow-2xl">
+            <div class="p-4 border-b border-dark-700 flex items-center justify-between gap-2 bg-dark-950-60">
+                <h3 id="templateModalHeading" class="text-base font-black text-white">Новый шаблон</h3>
+                <button type="button" onclick="closeTemplateModal()" class="w-8 h-8 rounded-xl bg-dark-800 hover-bg-dark-700 text-zinc-300 flex items-center justify-center font-bold" aria-label="Закрыть">✕</button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-3 space-y-3">
+                <div class="flex flex-col sm-flex-row gap-2">
+                    <div class="flex-1 min-w-0 space-y-1">
+                        <label for="tplTitleInput" class="text-10 font-bold uppercase tracking-wider text-zinc-500">Название шаблона</label>
+                        <input id="tplTitleInput" type="text" oninput="onTplMetaChange()" placeholder="Например: Верх тела (мой сплит)" class="ios-no-zoom w-full bg-dark-850 border border-dark-700 rounded-xl px-3 py-2 text-sm text-white focus-volt">
+                    </div>
+                    <div class="space-y-1 shrink-0">
+                        <label for="tplSplitSelect" class="text-10 font-bold uppercase tracking-wider text-zinc-500">Сплит</label>
+                        <select id="tplSplitSelect" onchange="onTplMetaChange()" class="ios-no-zoom w-full bg-dark-850 border border-dark-700 rounded-xl px-2-5 py-2 text-xs font-bold text-white focus-volt">
+                            <option value="custom">Своя</option>
+                            <option value="push">Push (Жим)</option>
+                            <option value="pull">Pull (Тяга)</option>
+                            <option value="legs">Legs (Ноги)</option>
+                            <option value="upper">Верх / Full</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-1-5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-11 font-bold uppercase tracking-wider text-zinc-500">Упражнения в шаблоне</span>
+                        <span id="tplExCountBadge" class="text-10 font-bold text-zinc-500">0 упр.</span>
+                    </div>
+                    <div id="tplExercisesList" class="space-y-2"></div>
+                </div>
+
+                <div class="pt-3 border-t border-dark-700-70 space-y-2">
+                    <div class="text-11 font-bold uppercase tracking-wider text-zinc-500">Добавить упражнение</div>
+                    <div class="flex gap-1-5">
+                        <input id="tplExSearchInput" type="text" oninput="renderTemplateExCatalog()" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomExToTpl();}" placeholder="Поиск или своё название..." class="ios-no-zoom flex-1 min-w-0 bg-dark-850 border border-dark-700 rounded-xl px-3 py-2 text-sm text-white focus-volt">
+                        <select id="tplExGroupSelect" class="bg-dark-850 border border-dark-700 rounded-xl px-2 py-2 text-xs font-bold text-white focus-volt">
+                            <option value="Грудь">Грудь</option>
+                            <option value="Спина">Спина</option>
+                            <option value="Ноги">Ноги</option>
+                            <option value="Плечи">Плечи</option>
+                            <option value="Руки">Руки</option>
+                            <option value="Пресс">Пресс</option>
+                        </select>
+                        <button type="button" onclick="addCustomExToTpl()" class="px-3 py-2 rounded-xl bg-dark-800 hover-bg-dark-700 border border-dark-700 text-volt-400 font-black text-xs shrink-0 active-press transition" title="Добавить введённое название">+ Своё</button>
+                    </div>
+                    <div id="tplExCatalogList" class="space-y-1 overflow-y-auto" style="max-height: 170px;"></div>
+                </div>
+            </div>
+            <div class="p-3 border-t border-dark-700 bg-dark-950-60 flex gap-2 pb-safe">
+                <button type="button" onclick="closeTemplateModal()" class="px-4 py-2-5 rounded-xl bg-dark-850 hover-bg-dark-800 border border-dark-700 text-zinc-300 text-xs font-bold transition">Отмена</button>
+                <button type="button" onclick="saveTemplateModal()" class="flex-1 py-2-5 rounded-xl bg-volt-500 hover-bg-volt-400 text-dark-950 text-sm font-black shadow-volt active-press-sm transition">Сохранить шаблон</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== КАСТОМНЫЙ ДИАЛОГ ПОДТВЕРЖДЕНИЯ ==================== -->
     <div id="dialogModal" onclick="if(event.target === this) cancelActiveDialog()" class="hidden fixed inset-0 z-60 bg-black-80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-dark-900 border border-dark-700 w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
@@ -2044,6 +2101,7 @@
                 activeTimer: null,
                 restPresets: [45, 60, 90, 120, 180, 300],
                 customExercises: [],
+                customTemplates: [],
                 bodyWeights: {
                     [d14]: 79.4, [d10]: 79.1, [d7]: 78.8, [d4]: 78.5, [today]: 78.3
                 },
@@ -2155,6 +2213,7 @@
                 activeTimer: null,
                 restPresets: [45, 60, 90, 120, 180, 300],
                 customExercises: [],
+                customTemplates: [],
                 bodyWeights: {},
                 workouts: {},
                 ai: {
@@ -2220,6 +2279,28 @@
                     .map(c => ({ name: c.name.trim(), group: String(c.group || 'Общее') }))
                 : [];
 
+            const customTemplates = Array.isArray(src.customTemplates)
+                ? src.customTemplates
+                    .filter(t => t && typeof t === 'object' && typeof t.title === 'string' && t.title.trim())
+                    .map(t => ({
+                        id: (typeof t.id === 'string' && t.id.trim()) ? t.id.trim() : uid(),
+                        title: t.title.trim(),
+                        split: SPLIT_META[t.split] ? t.split : 'custom',
+                        exercises: Array.isArray(t.exercises)
+                            ? t.exercises
+                                .filter(e => e && typeof e === 'object' && typeof e.name === 'string' && e.name.trim())
+                                .map(e => ({
+                                    name: e.name.trim(),
+                                    group: String(e.group || 'Общее'),
+                                    sets: Math.max(1, Math.min(20, Math.round(Number(e.sets) || 3))),
+                                    reps: Math.max(0, Math.round(Number(e.reps) || 0)),
+                                    weight: Math.max(0, roundWeight(e.weight))
+                                }))
+                            : []
+                    }))
+                    .filter(t => t.exercises.length > 0)
+                : [];
+
             let activeTimer = null;
             if (src.activeTimer && typeof src.activeTimer === 'object') {
                 const mode = src.activeTimer.mode === 'stopwatch' ? 'stopwatch' : 'countdown';
@@ -2256,6 +2337,7 @@
                 activeTimer,
                 restPresets,
                 customExercises,
+                customTemplates,
                 bodyWeights,
                 workouts,
                 ai: {
@@ -2819,6 +2901,30 @@
                                 }).join('')}
                             </div>
                         </div>
+                        <div class="pt-3 border-t border-dark-700-70 space-y-2 text-left">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="text-11 font-bold uppercase tracking-wider text-zinc-500">Мои шаблоны${(appState.customTemplates || []).length ? ` (${appState.customTemplates.length})` : ''}</div>
+                                <button type="button" onclick="openTemplateModal()" class="px-2-5 py-1 rounded-lg bg-volt-500-15 hover-bg-volt-500-25 border border-volt-500-30 text-volt-400 text-10 font-extrabold active-press transition">+ Создать шаблон</button>
+                            </div>
+                            ${(appState.customTemplates || []).length ? `
+                                <div class="grid grid-cols-2 gap-2">
+                                    ${appState.customTemplates.map((tpl, idx) => {
+                                        const meta = SPLIT_META[tpl.split] || SPLIT_META.custom;
+                                        return `<div role="button" tabindex="0" onclick="applyCustomTemplateByIdx(${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();applyCustomTemplateByIdx(${idx});}" class="p-3 rounded-2xl bg-dark-850 hover-bg-dark-800 border border-dark-700 text-left space-y-1 active-press-sm cursor-pointer transition">
+                                            <div class="flex items-start justify-between gap-1">
+                                                <span class="inline-block px-2 py-0-5 rounded-md border text-10 font-bold ${meta.badge}">${meta.label}</span>
+                                                <div class="flex items-center gap-1 shrink-0">
+                                                    <button type="button" onclick="event.stopPropagation(); editCustomTemplateByIdx(${idx})" class="w-6 h-6 rounded-md bg-dark-800 hover-bg-dark-700 text-zinc-400 hover-text-white flex items-center justify-center text-11 font-bold transition" title="Редактировать шаблон" aria-label="Редактировать шаблон">✎</button>
+                                                    <button type="button" onclick="event.stopPropagation(); deleteCustomTemplateByIdx(${idx})" class="w-6 h-6 rounded-md bg-dark-800 hover-bg-rose-500-20 text-zinc-500 hover-text-rose-400 flex items-center justify-center text-xs font-bold transition" title="Удалить шаблон" aria-label="Удалить шаблон">×</button>
+                                                </div>
+                                            </div>
+                                            <div class="text-xs font-extrabold text-white leading-snug">${escapeHTML(tpl.title)}</div>
+                                            <div class="text-10 text-zinc-500">${tpl.exercises.length} упр.</div>
+                                        </div>`;
+                                    }).join('')}
+                                </div>
+                            ` : `<div class="p-3 rounded-2xl bg-dark-850 border border-dashed border-dark-700 text-center text-11 text-zinc-500">Пока нет своих шаблонов — создайте свой или сохраните любую тренировку.</div>`}
+                        </div>
                     </div>
                 `;
                 return;
@@ -2932,6 +3038,9 @@
                     <button onclick="openExercisePicker()" class="flex-1 py-3 rounded-2xl bg-volt-500 hover-bg-volt-400 text-dark-950 font-black text-sm flex items-center justify-center gap-1-5 shadow-volt active-press-sm transition">
                         <span>+ Добавить упражнение</span>
                     </button>
+                    <button type="button" onclick="saveCurrentWorkoutAsTemplate()" class="py-3 px-4 rounded-2xl bg-dark-900 hover-bg-dark-800 border border-dark-700 text-sky-400 font-bold text-xs transition">
+                        Сохранить как шаблон
+                    </button>
                     <button onclick="confirmDeleteWorkout()" class="py-3 px-4 rounded-2xl bg-dark-900 hover-bg-rose-500-15 border border-dark-700 hover-border-rose-500-30 text-zinc-400 hover-text-rose-400 font-bold text-xs transition">
                         Удалить день
                     </button>
@@ -2963,6 +3072,281 @@
             saveState();
             renderWorkoutView();
             showToast(`Загружен шаблон: ${tpl.title}`);
+        }
+
+        let _tplDraft = null;
+        let _tplCatalogMatches = [];
+
+        function applyCustomTemplateByIdx(idx) {
+            const tpl = (appState.customTemplates || [])[idx];
+            if (!tpl) return;
+            appState.workouts[appState.selectedDate] = {
+                title: tpl.title,
+                split: SPLIT_META[tpl.split] ? tpl.split : 'custom',
+                notes: '',
+                exercises: (tpl.exercises || []).map(item => {
+                    const prev = getPreviousExerciseStats(item.name, appState.selectedDate);
+                    const w = prev ? prev.weight : (Number(item.weight) || 0);
+                    const setsCount = Math.max(1, Math.min(20, Math.round(Number(item.sets) || 3)));
+                    const reps = Math.max(0, Math.round(Number(item.reps) || 0));
+                    return { id: uid(), name: item.name, group: item.group || 'Общее', sets: Array.from({ length: setsCount }, () => ({ weight: w, reps, done: false })) };
+                })
+            };
+            saveState();
+            renderWorkoutView();
+            showToast(`Загружен шаблон: ${tpl.title}`);
+        }
+
+        function openTemplateModal(editingIdx = null, presetDraft = null) {
+            const list = Array.isArray(appState.customTemplates) ? appState.customTemplates : [];
+            if (typeof editingIdx === 'number' && list[editingIdx]) {
+                const src = list[editingIdx];
+                _tplDraft = {
+                    editingIdx,
+                    title: src.title,
+                    split: SPLIT_META[src.split] ? src.split : 'custom',
+                    exercises: (src.exercises || []).map(e => ({
+                        name: e.name,
+                        group: e.group || 'Общее',
+                        sets: Math.max(1, Math.min(20, Math.round(Number(e.sets) || 3))),
+                        reps: Math.max(0, Math.round(Number(e.reps) || 0)),
+                        weight: Math.max(0, roundWeight(e.weight))
+                    }))
+                };
+                document.getElementById('templateModalHeading').textContent = 'Редактировать шаблон';
+            } else if (presetDraft && typeof presetDraft === 'object') {
+                _tplDraft = {
+                    editingIdx: null,
+                    title: String(presetDraft.title || ''),
+                    split: SPLIT_META[presetDraft.split] ? presetDraft.split : 'custom',
+                    exercises: (presetDraft.exercises || []).map(e => ({
+                        name: e.name,
+                        group: e.group || 'Общее',
+                        sets: e.sets,
+                        reps: e.reps,
+                        weight: e.weight
+                    }))
+                };
+                document.getElementById('templateModalHeading').textContent = 'Новый шаблон';
+            } else {
+                _tplDraft = { editingIdx: null, title: '', split: 'custom', exercises: [] };
+                document.getElementById('templateModalHeading').textContent = 'Новый шаблон';
+            }
+
+            document.getElementById('tplTitleInput').value = _tplDraft.title;
+            document.getElementById('tplSplitSelect').value = _tplDraft.split;
+            document.getElementById('tplExSearchInput').value = '';
+            renderTemplateDraftExercises();
+            renderTemplateExCatalog();
+            document.getElementById('templateModal').classList.remove('hidden');
+        }
+
+        function closeTemplateModal() {
+            document.getElementById('templateModal').classList.add('hidden');
+            _tplDraft = null;
+        }
+
+        function onTplMetaChange() {
+            if (!_tplDraft) return;
+            _tplDraft.title = document.getElementById('tplTitleInput').value;
+            const splitVal = document.getElementById('tplSplitSelect').value;
+            _tplDraft.split = SPLIT_META[splitVal] ? splitVal : 'custom';
+        }
+
+        function saveCurrentWorkoutAsTemplate() {
+            const w = appState.workouts[appState.selectedDate];
+            if (!w) return;
+            const exercises = (w.exercises || []).map(ex => {
+                const setsArr = Array.isArray(ex.sets) ? ex.sets : [];
+                const first = setsArr[0] || { weight: 0, reps: isTimedExercise(ex.name) ? 45 : 10 };
+                return {
+                    name: ex.name,
+                    group: ex.group || 'Общее',
+                    sets: Math.max(1, Math.min(20, setsArr.length || 3)),
+                    reps: Math.max(0, Math.round(Number(first.reps) || 0)),
+                    weight: Math.max(0, roundWeight(first.weight))
+                };
+            });
+            openTemplateModal(null, {
+                title: w.title || 'Мой шаблон',
+                split: SPLIT_META[w.split] ? w.split : 'custom',
+                exercises
+            });
+        }
+
+        function editCustomTemplateByIdx(idx) {
+            openTemplateModal(idx);
+        }
+
+        async function deleteCustomTemplateByIdx(idx) {
+            const tpl = (appState.customTemplates || [])[idx];
+            if (!tpl) return;
+            const ok = await showConfirmDialog(
+                'Удалить шаблон?',
+                `Шаблон «${tpl.title}» будет удалён.`,
+                'Удалить',
+                true
+            );
+            if (!ok) return;
+            appState.customTemplates.splice(idx, 1);
+            saveState();
+            renderWorkoutView();
+            showToast('Шаблон удалён');
+        }
+
+        function renderTemplateDraftExercises() {
+            const container = document.getElementById('tplExercisesList');
+            const badge = document.getElementById('tplExCountBadge');
+            if (!_tplDraft) return;
+            const list = _tplDraft.exercises;
+            badge.textContent = `${list.length} упр.`;
+            if (list.length === 0) {
+                container.innerHTML = `<div class="p-4 rounded-xl bg-dark-850 border border-dashed border-dark-700 text-center text-xs text-zinc-500">Добавьте упражнения из списка ниже или введите свои.</div>`;
+                return;
+            }
+            container.innerHTML = list.map((ex, idx) => {
+                const timed = isTimedExercise(ex.name);
+                return `
+                    <div class="p-2-5 rounded-xl bg-dark-850 border border-dark-700-80 space-y-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-1-5 flex-wrap min-w-0">
+                                <span class="px-1-5 py-0-5 rounded-md bg-dark-800 border border-dark-700 text-10 font-bold text-zinc-400 uppercase">${escapeHTML(ex.group || 'Общее')}</span>
+                                <span class="text-xs font-extrabold text-white leading-snug">${escapeHTML(ex.name)}</span>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="moveTplEx(${idx}, -1)" ${idx === 0 ? 'disabled style="opacity:0.35;pointer-events:none;"' : ''} class="w-6 h-6 rounded-md bg-dark-800 hover-bg-dark-700 text-zinc-400 hover-text-white flex items-center justify-center text-xs font-bold transition" title="Выше" aria-label="Выше">↑</button>
+                                <button type="button" onclick="moveTplEx(${idx}, 1)" ${idx === list.length - 1 ? 'disabled style="opacity:0.35;pointer-events:none;"' : ''} class="w-6 h-6 rounded-md bg-dark-800 hover-bg-dark-700 text-zinc-400 hover-text-white flex items-center justify-center text-xs font-bold transition" title="Ниже" aria-label="Ниже">↓</button>
+                                <button type="button" onclick="removeTplEx(${idx})" class="w-6 h-6 rounded-md bg-dark-800 hover-bg-rose-500-20 text-zinc-500 hover-text-rose-400 flex items-center justify-center text-xs font-bold transition" title="Убрать" aria-label="Убрать">×</button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div class="space-y-1">
+                                <div class="text-10 font-bold uppercase text-zinc-500 text-center">Подходы</div>
+                                <input type="number" min="1" max="20" step="1" inputmode="numeric" value="${escapeHTML(ex.sets)}" oninput="updateTplExField(${idx}, 'sets', this.value)" class="ios-no-zoom w-full bg-dark-900 border border-dark-700 rounded-lg px-2 py-1-5 text-xs font-extrabold text-white text-center tabular-nums focus-volt">
+                            </div>
+                            <div class="space-y-1">
+                                <div class="text-10 font-bold uppercase text-zinc-500 text-center">${timed ? 'Сек.' : 'Повт.'}</div>
+                                <input type="number" min="0" step="1" inputmode="numeric" value="${escapeHTML(ex.reps)}" oninput="updateTplExField(${idx}, 'reps', this.value)" class="ios-no-zoom w-full bg-dark-900 border border-dark-700 rounded-lg px-2 py-1-5 text-xs font-extrabold text-white text-center tabular-nums focus-volt">
+                            </div>
+                            <div class="space-y-1">
+                                <div class="text-10 font-bold uppercase text-zinc-500 text-center">Вес (кг)</div>
+                                <input type="number" min="0" step="0.25" inputmode="decimal" value="${escapeHTML(ex.weight)}" oninput="updateTplExField(${idx}, 'weight', this.value)" class="ios-no-zoom w-full bg-dark-900 border border-dark-700 rounded-lg px-2 py-1-5 text-xs font-extrabold text-white text-center tabular-nums focus-volt">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateTplExField(idx, field, val) {
+            if (!_tplDraft || !_tplDraft.exercises[idx]) return;
+            _tplDraft.exercises[idx][field] = val;
+        }
+
+        function moveTplEx(idx, delta) {
+            if (!_tplDraft) return;
+            const target = idx + delta;
+            if (target < 0 || target >= _tplDraft.exercises.length) return;
+            const tmp = _tplDraft.exercises[idx];
+            _tplDraft.exercises[idx] = _tplDraft.exercises[target];
+            _tplDraft.exercises[target] = tmp;
+            renderTemplateDraftExercises();
+        }
+
+        function removeTplEx(idx) {
+            if (!_tplDraft) return;
+            _tplDraft.exercises.splice(idx, 1);
+            renderTemplateDraftExercises();
+        }
+
+        function renderTemplateExCatalog() {
+            const q = (document.getElementById('tplExSearchInput').value || '').trim().toLowerCase();
+            const list = document.getElementById('tplExCatalogList');
+            _tplCatalogMatches = getFullCatalog().filter(item =>
+                !q || item.name.toLowerCase().includes(q) || item.group.toLowerCase().includes(q)
+            );
+            if (_tplCatalogMatches.length === 0) {
+                list.innerHTML = `<div class="p-3 text-center text-11 text-zinc-500">В каталоге не найдено — нажмите «+ Своё» справа.</div>`;
+                return;
+            }
+            list.innerHTML = _tplCatalogMatches.map((item, idx) => `
+                <button type="button" onclick="addCatalogExToTplByIdx(${idx})" class="w-full px-2-5 py-2 rounded-xl bg-dark-850 hover-bg-dark-800 border border-dark-700-80 flex items-center justify-between gap-2 text-left transition active-press-sm">
+                    <div class="min-w-0">
+                        <div class="text-xs font-bold text-white truncate">${escapeHTML(item.name)}</div>
+                        <div class="text-10 text-zinc-500">${escapeHTML(item.group)}</div>
+                    </div>
+                    <span class="w-7 h-7 rounded-lg bg-dark-800 text-volt-400 flex items-center justify-center font-black text-sm shrink-0">+</span>
+                </button>
+            `).join('');
+        }
+
+        function addCatalogExToTplByIdx(idx) {
+            const item = _tplCatalogMatches[idx];
+            if (!item || !_tplDraft) return;
+            _tplDraft.exercises.push({
+                name: item.name,
+                group: item.group || 'Общее',
+                sets: 3,
+                reps: isTimedExercise(item.name) ? 45 : 10,
+                weight: 0
+            });
+            renderTemplateDraftExercises();
+            showToast(`Добавлено: ${item.name}`);
+        }
+
+        function addCustomExToTpl() {
+            if (!_tplDraft) return;
+            const input = document.getElementById('tplExSearchInput');
+            const group = document.getElementById('tplExGroupSelect').value;
+            const rawName = input.value.trim();
+            if (!rawName) return showToast('Введите название упражнения');
+            const existing = getFullCatalog().find(x => x.name.trim().toLowerCase() === rawName.toLowerCase());
+            const name = existing ? existing.name : rawName;
+            const finalGroup = existing ? existing.group : group;
+            _tplDraft.exercises.push({
+                name,
+                group: finalGroup,
+                sets: 3,
+                reps: isTimedExercise(name) ? 45 : 10,
+                weight: 0
+            });
+            input.value = '';
+            renderTemplateExCatalog();
+            renderTemplateDraftExercises();
+            showToast(`Добавлено: ${name}`);
+        }
+
+        function saveTemplateModal() {
+            if (!_tplDraft) return;
+            const title = document.getElementById('tplTitleInput').value.trim();
+            if (!title) return showToast('Введите название шаблона');
+            if (!_tplDraft.exercises.length) return showToast('Добавьте хотя бы одно упражнение');
+            const splitVal = document.getElementById('tplSplitSelect').value;
+            const split = SPLIT_META[splitVal] ? splitVal : 'custom';
+
+            const exercises = _tplDraft.exercises.map(e => ({
+                name: String(e.name).trim(),
+                group: String(e.group || 'Общее'),
+                sets: Math.max(1, Math.min(20, Math.round(Number(e.sets) || 3))),
+                reps: Math.max(0, Math.round(Number(e.reps) || 0)),
+                weight: Math.max(0, roundWeight(e.weight))
+            }));
+
+            exercises.forEach(e => addCustomExerciseToCatalog(e.name, e.group));
+
+            if (!Array.isArray(appState.customTemplates)) appState.customTemplates = [];
+            const isEdit = typeof _tplDraft.editingIdx === 'number' && Boolean(appState.customTemplates[_tplDraft.editingIdx]);
+            if (isEdit) {
+                const prevId = appState.customTemplates[_tplDraft.editingIdx].id || uid();
+                appState.customTemplates[_tplDraft.editingIdx] = { id: prevId, title, split, exercises };
+            } else {
+                appState.customTemplates.push({ id: uid(), title, split, exercises });
+            }
+
+            saveState();
+            closeTemplateModal();
+            renderWorkoutView();
+            showToast(isEdit ? 'Шаблон обновлён' : 'Шаблон сохранён');
         }
 
         function copyWorkoutFromDate(srcIso) {
@@ -4812,6 +5196,7 @@
                 }
                 closeTechniqueModal();
                 closeExercisePicker();
+                closeTemplateModal();
                 closeBackupModal();
                 closePWAModal();
                 closeAICoachDrawer();
