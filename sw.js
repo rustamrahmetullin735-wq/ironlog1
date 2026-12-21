@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ironlog-pwa-v3';
+const CACHE_NAME = 'ironlog-pwa-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -18,7 +18,7 @@ self.addEventListener('install', (event) => {
             .catch(() => null)
         )
       );
-    }).then(() => self.skipWaiting())
+    })
   );
 });
 
@@ -53,7 +53,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html') || caches.match('./')))
+        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html') || caches.match('./') || new Response('Offline', { status: 503 })))
     );
     return;
   }
@@ -69,7 +69,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => cached);
+        .catch(() => new Response('Offline', { status: 503, statusText: 'Offline' }));
     })
   );
 });
