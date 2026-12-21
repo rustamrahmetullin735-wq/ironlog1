@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -57,11 +57,11 @@
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, Helvetica, Arial, sans-serif;
             min-height: 100vh;
             overflow-x: hidden;
+            overflow-x: clip;
             -webkit-font-smoothing: antialiased;
         }
 
         body {
-            padding-top: var(--safe-top);
             padding-bottom: calc(var(--safe-bottom) + 5.75rem);
         }
 
@@ -89,6 +89,11 @@
             background: transparent;
             border: 0 solid transparent;
             padding: 0;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
         }
 
         input, select {
@@ -139,6 +144,7 @@
         .left-1-2 { left: 50%; }
         .center-x { transform: translateX(-50%); }
         .translate-x-full { transform: translateX(100%); }
+        .drawer-closed { transform: translateX(100%); visibility: hidden; pointer-events: none; }
         .z-30 { z-index: 30; }
         .z-40 { z-index: 40; }
         .z-50 { z-index: 50; }
@@ -188,6 +194,7 @@
         .mb-2 { margin-bottom: 0.5rem; }
         .mb-3 { margin-bottom: 0.75rem; }
         .pr-2 { padding-right: 0.5rem; }
+        .pr-9 { padding-right: 2.25rem; }
 
         .p-0 { padding: 0; }
         .p-0-5 { padding: 0.125rem; }
@@ -281,6 +288,7 @@
         .max-w-85 { max-width: 85%; }
         .max-w-92 { max-width: 92%; }
         .max-w-92vw { max-width: 92vw; }
+        .max-h-60vh { max-height: 60vh; }
         .max-h-88vh { max-height: 88vh; }
         .max-h-92vh { max-height: 92vh; }
 
@@ -501,7 +509,9 @@
             50% { opacity: 0.5; }
         }
         .animate-pulse { animation: pulseSlow 1.4s ease-in-out infinite; }
-        .drawer-panel { transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+        .drawer-panel {
+            transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.26s ease;
+        }
 
         /* Специальные компоненты PWA */
         .pwa-status-dot {
@@ -572,6 +582,26 @@
             gap: 0.5rem;
         }
 
+        .key-eye-btn {
+            position: absolute;
+            right: 0.35rem;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 1.75rem;
+            height: 1.75rem;
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--zinc-400);
+        }
+        .key-eye-btn:hover { color: #ffffff; background: var(--dark-800); }
+
+        /* Предотвращение авто-зума iOS Safari при фокусе на текстовых полях */
+        @media (max-width: 639px) {
+            .ios-no-zoom { font-size: 16px !important; }
+        }
+
         /* ==================== 8. АДАПТИВ (sm >= 640px) ==================== */
         @media (min-width: 640px) {
             .sm-px-4 { padding-left: 1rem; padding-right: 1rem; }
@@ -599,7 +629,7 @@
 <body>
 
     <!-- ==================== ЗАКРЕПЛЁННАЯ ШАПКА + ТАЙМЕР ==================== -->
-    <header class="sticky top-0 z-30 bg-dark-950-90 backdrop-blur-md border-b border-dark-700-80">
+    <header class="sticky top-0 z-30 bg-dark-950-90 backdrop-blur-md border-b border-dark-700-80 pt-safe">
         <div class="max-w-3xl mx-auto px-3 sm-px-4 pt-2-5 pb-2-5 space-y-2">
             <!-- Верхняя строка: логотип + кнопки -->
             <div class="flex items-center justify-between gap-2">
@@ -624,6 +654,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/>
                         </svg>
                         <span>ИИ<span class="xs-hide">-Тренер</span></span>
+                        <span id="aiHeaderDot" class="hidden pwa-status-dot bg-volt-400" title="API подключён"></span>
                     </button>
                     <button id="pwaHeaderBtn" onclick="openPWAModal()" class="p-2 rounded-xl bg-dark-850 hover-bg-dark-800 border border-dark-700 text-sky-400 hover-text-white active-press transition relative" title="Установить как приложение (PWA)" aria-label="Установить как приложение">
                         <svg width="18" height="18" class="w-4-5 h-4-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -773,7 +804,7 @@
                         <p class="text-xs text-zinc-500">Динамика веса тела</p>
                     </div>
                     <div class="flex items-center gap-1-5">
-                        <input id="quickBodyWeightInput" type="number" step="0.1" min="20" max="250" placeholder="78.5" class="w-20 bg-dark-850 border border-dark-700 rounded-xl px-2-5 py-1-5 text-sm font-bold text-white text-center focus-volt">
+                        <input id="quickBodyWeightInput" type="number" step="0.1" min="20" max="300" placeholder="78.5" class="w-20 bg-dark-850 border border-dark-700 rounded-xl px-2-5 py-1-5 text-sm font-bold text-white text-center focus-volt">
                         <button onclick="saveQuickBodyWeight()" class="px-3 py-1-5 rounded-xl bg-volt-500 hover-bg-volt-400 text-dark-950 text-xs font-black active-press transition">ОК</button>
                     </div>
                 </div>
@@ -781,7 +812,10 @@
             </div>
 
             <div class="bg-dark-900 border border-dark-700 rounded-2xl p-4 space-y-2-5">
-                <h2 class="text-sm font-black uppercase tracking-wider text-white">Личные рекорды (PR)</h2>
+                <div>
+                    <h2 class="text-sm font-black uppercase tracking-wider text-white">Личные рекорды (PR)</h2>
+                    <p class="text-xs text-zinc-500">Учитываются только выполненные подходы (✓)</p>
+                </div>
                 <div id="prListBox" class="grid grid-cols-1 sm-grid-cols-2 gap-2"></div>
             </div>
         </section>
@@ -793,14 +827,14 @@
                     <h2 class="text-sm font-black uppercase tracking-wider text-white">Справочник и видео-техника</h2>
                     <p class="text-xs text-zinc-500">Нажмите <span class="text-sky-400 font-bold">▶</span> для видео и 2D-схемы или <span class="text-volt-400 font-bold">+</span> чтобы добавить в тренировку</p>
                 </div>
-                <input id="catalogTabSearch" type="text" oninput="renderCatalogView()" placeholder="Поиск упражнения..." class="w-full bg-dark-850 border border-dark-700 rounded-xl px-3-5 py-2-5 text-sm text-white focus-volt">
+                <input id="catalogTabSearch" type="text" oninput="renderCatalogView()" placeholder="Поиск упражнения..." class="ios-no-zoom w-full bg-dark-850 border border-dark-700 rounded-xl px-3-5 py-2-5 text-sm text-white focus-volt">
                 <div id="catalogTabGroups" class="flex gap-1-5 overflow-x-auto pb-1"></div>
                 <div id="catalogTabList" class="space-y-1-5"></div>
             </div>
             <div class="bg-dark-900 border border-dark-700 rounded-2xl p-3-5 space-y-2-5">
                 <div class="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Добавить своё упражнение</div>
                 <div class="flex flex-col sm-flex-row gap-2">
-                    <input id="customExNameTab" type="text" placeholder="Например: Болгарские выпады" class="flex-1 bg-dark-850 border border-dark-700 rounded-xl px-3 py-2 text-sm text-white focus-volt">
+                    <input id="customExNameTab" type="text" placeholder="Например: Болгарские выпады" class="ios-no-zoom flex-1 bg-dark-850 border border-dark-700 rounded-xl px-3 py-2 text-sm text-white focus-volt">
                     <select id="customExGroupTab" class="bg-dark-850 border border-dark-700 rounded-xl px-3 py-2 text-sm font-bold text-white focus-volt">
                         <option value="Грудь">Грудь</option>
                         <option value="Спина">Спина</option>
@@ -853,13 +887,9 @@
             </div>
 
             <div class="flex-1 overflow-y-auto p-4 space-y-3-5 select-text">
-                <!-- Статус PWA -->
                 <div id="pwaStatusGrid" class="grid grid-cols-3 gap-1-5 text-center"></div>
-
-                <!-- Установка -->
                 <div id="pwaInstallBox" class="bg-dark-850 border border-dark-700 rounded-2xl p-3-5 space-y-2"></div>
 
-                <!-- Удобные фишки для зала -->
                 <div class="space-y-2">
                     <div class="text-11 font-bold uppercase tracking-wider text-zinc-500">Настройки для зала</div>
                     <div class="pwa-toggle-row">
@@ -867,22 +897,21 @@
                             <div class="text-xs font-extrabold text-white">Не гасить экран</div>
                             <div id="wakeLockDesc" class="text-11 text-zinc-400">Держит таймер открытым во время подхода</div>
                         </div>
-                        <button id="wakeLockSwitch" onclick="toggleWakeLock()" class="pwa-switch" aria-label="Не гасить экран"></button>
+                        <button id="wakeLockSwitch" role="switch" aria-checked="false" onclick="toggleWakeLock()" class="pwa-switch" aria-label="Не гасить экран"></button>
                     </div>
                     <div class="pwa-toggle-row">
                         <div class="min-w-0">
                             <div class="text-xs font-extrabold text-white">Уведомления таймера</div>
                             <div id="notifDesc" class="text-11 text-zinc-400">Пуш по окончании отдыха (в фоне)</div>
                         </div>
-                        <button id="notifSwitch" onclick="toggleNotifications()" class="pwa-switch" aria-label="Уведомления таймера"></button>
+                        <button id="notifSwitch" role="switch" aria-checked="false" onclick="toggleNotifications()" class="pwa-switch" aria-label="Уведомления таймера"></button>
                     </div>
                 </div>
 
-                <!-- Скачать комплект файлов для хостинга -->
                 <div class="bg-dark-950-70 border border-dark-700 rounded-2xl p-3-5 space-y-2-5">
                     <div>
                         <div class="text-xs font-extrabold text-white">Файлы для деплоя (Netlify / GitHub Pages)</div>
-                        <p class="text-11 text-zinc-400 leading-relaxed mt-0-5">Положи эти файлы в одну папку вместе с <code class="text-volt-400">index.html</code> (скачай HTML из чата и переименуй):</p>
+                        <p class="text-11 text-zinc-400 leading-relaxed mt-0-5">Положи эти файлы в одну папку вместе с файлом <code class="text-volt-400">index.html</code>:</p>
                     </div>
                     <div class="grid grid-cols-2 gap-1-5">
                         <button onclick="downloadPWAManifest()" class="pwa-dl-btn">⬇ manifest.json</button>
@@ -908,14 +937,14 @@
                 <button onclick="closeExercisePicker()" class="w-8 h-8 rounded-xl bg-dark-800 hover-bg-dark-700 text-zinc-300 flex items-center justify-center font-bold" aria-label="Закрыть">✕</button>
             </div>
             <div class="p-3 space-y-2-5 border-b border-dark-700-70">
-                <input id="pickerSearchInput" type="text" oninput="renderExercisePickerList()" placeholder="Поиск по названию..." class="w-full bg-dark-850 border border-dark-700 rounded-xl px-3-5 py-2-5 text-sm text-white focus-volt">
+                <input id="pickerSearchInput" type="text" oninput="renderExercisePickerList()" placeholder="Поиск по названию..." class="ios-no-zoom w-full bg-dark-850 border border-dark-700 rounded-xl px-3-5 py-2-5 text-sm text-white focus-volt">
                 <div id="pickerGroupPills" class="flex gap-1-5 overflow-x-auto pb-0-5"></div>
             </div>
             <div id="pickerExerciseList" class="flex-1 overflow-y-auto p-3 space-y-1-5"></div>
-            <div class="p-3 border-t border-dark-700 bg-dark-950-60 space-y-2">
+            <div class="p-3 border-t border-dark-700 bg-dark-950-60 space-y-2 pb-safe">
                 <div class="text-11 font-bold uppercase tracking-wider text-zinc-500">Или введите своё упражнение</div>
                 <div class="flex gap-1-5">
-                    <input id="customExNamePicker" type="text" placeholder="Название упражнения" class="flex-1 min-w-0 bg-dark-850 border border-dark-700 rounded-xl px-3 py-2 text-sm text-white focus-volt">
+                    <input id="customExNamePicker" type="text" placeholder="Название упражнения" class="ios-no-zoom flex-1 min-w-0 bg-dark-850 border border-dark-700 rounded-xl px-3 py-2 text-sm text-white focus-volt">
                     <select id="customExGroupPicker" class="bg-dark-850 border border-dark-700 rounded-xl px-2 py-2 text-xs font-bold text-white focus-volt">
                         <option value="Грудь">Грудь</option>
                         <option value="Спина">Спина</option>
@@ -944,7 +973,7 @@
                 <button onclick="closeTechniqueModal()" class="w-9 h-9 rounded-xl bg-dark-800 hover-bg-dark-700 text-zinc-300 hover-text-white flex items-center justify-center font-bold shrink-0 transition" aria-label="Закрыть">✕</button>
             </div>
 
-            <div class="flex-1 overflow-y-auto p-4 space-y-4 select-text">
+            <div class="flex-1 overflow-y-auto p-4 space-y-4 select-text pb-safe">
                 <div class="flex items-center gap-2 bg-dark-850 p-1 rounded-xl border border-dark-700">
                     <button id="techTabVideoBtn" onclick="switchTechniqueTab('video')" class="flex-1 py-2 px-3 rounded-lg text-xs sm-text-sm font-bold transition bg-volt-500 text-dark-950 flex items-center justify-center gap-1-5">
                         <svg width="16" height="16" class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
@@ -989,7 +1018,7 @@
                 </div>
 
                 <div class="bg-sky-500-10 border border-sky-500-25 rounded-2xl p-3-5 flex items-start gap-2-5">
-                    <svg width="20" height="20" class="w-5 h-5 text-sky-400 shrink-0 mt-0-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m3.343-5.657l-.707-.707m12.728 12.728l-.707-.707M6.343 17.657l-.707.707M17.657 6.343l-.707-.707"/></svg>
+                    <svg width="20" height="20" class="w-5 h-5 text-sky-400 shrink-0 mt-0-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m3.343-5.657l-.707-.707m12.728 12.728l-.707-.707M6.343 17.657l-.707-.707M17.657 6.343l-.707-.707"/></svg>
                     <div>
                         <div class="text-xs font-extrabold text-sky-400 mb-0-5">Дыхание</div>
                         <p id="techModalBreathing" class="text-xs sm-text-sm text-zinc-200 leading-relaxed"></p>
@@ -1011,7 +1040,7 @@
 
     <!-- ==================== ВЫДВИЖНАЯ ПАНЕЛЬ: ИИ-ТРЕНЕР ==================== -->
     <div id="aiCoachOverlay" onclick="closeAICoachDrawer()" class="hidden fixed inset-0 z-50 bg-black-75 backdrop-blur-sm"></div>
-    <aside id="aiCoachDrawer" class="drawer-panel translate-x-full fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-dark-900 border-l border-dark-700 flex flex-col shadow-2xl pt-safe pb-safe">
+    <aside id="aiCoachDrawer" aria-hidden="true" class="drawer-panel drawer-closed fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-dark-900 border-l border-dark-700 flex flex-col shadow-2xl pt-safe pb-safe">
         <div class="p-3-5 border-b border-dark-700 bg-dark-950-80 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2-5 min-w-0">
                 <div class="w-9 h-9 rounded-xl bg-volt-500-20 border border-volt-500-40 text-volt-400 flex items-center justify-center shrink-0">
@@ -1025,24 +1054,62 @@
                 </div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
-                <button onclick="toggleAISettings()" class="w-8 h-8 rounded-xl bg-dark-850 hover-bg-dark-800 border border-dark-700 text-zinc-300 flex items-center justify-center transition" title="Настройки Gemini API" aria-label="Настройки ИИ">
-                    <svg width="16" height="16" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+                <button onclick="toggleAISettings()" class="px-2-5 h-8 rounded-xl bg-dark-850 hover-bg-dark-800 border border-dark-700 text-zinc-200 flex items-center gap-1 text-11 font-bold transition" title="Подключить API-ключ" aria-label="Настройки ИИ">
+                    <svg width="14" height="14" class="w-3-5 h-3-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <span>API</span>
                 </button>
                 <button onclick="closeAICoachDrawer()" class="w-8 h-8 rounded-xl bg-dark-850 hover-bg-dark-800 border border-dark-700 text-zinc-300 flex items-center justify-center font-bold" aria-label="Закрыть">✕</button>
             </div>
         </div>
 
-        <div id="aiSettingsPanel" class="hidden p-3-5 border-b border-dark-700 bg-dark-950-90 space-y-2-5">
-            <div class="text-xs font-bold text-white">Ключ Gemini API (необязательно)</div>
-            <p class="text-11 text-zinc-400 leading-relaxed">Хранится только локально в вашем браузере. Без ключа работает умный локальный разбор, подбор разминки и готовые планы.</p>
-            <input id="aiApiKeyInput" type="password" placeholder="AIza..." class="w-full bg-dark-850 border border-dark-700 rounded-xl px-3 py-2 text-xs text-white focus-volt">
-            <div class="flex items-center gap-2">
-                <select id="aiModelSelect" class="flex-1 bg-dark-850 border border-dark-700 rounded-xl px-2-5 py-2 text-xs font-bold text-white focus-volt">
-                    <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-                    <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+        <!-- Настройки API (поддержка Gemini, OpenAI, OpenRouter, Groq, DeepSeek и своего URL) -->
+        <div id="aiSettingsPanel" class="hidden p-3-5 border-b border-dark-700 bg-dark-950-90 space-y-2-5 max-h-60vh overflow-y-auto">
+            <div class="flex items-center justify-between gap-2">
+                <div class="text-xs font-extrabold text-white">Подключение вашего API</div>
+                <button onclick="clearAIChatHistory()" class="px-2 py-1 rounded-lg bg-dark-850 hover-bg-rose-500-20 text-zinc-400 hover-text-rose-400 border border-dark-700 text-10 font-bold transition">Очистить чат</button>
+            </div>
+            <p class="text-11 text-zinc-400 leading-relaxed">Ключ сохраняется <b>только в этом браузере</b> и не попадает в JSON-бэкапы. Просто выберите сервис (или вставьте ключ — сервис определится сам):</p>
+
+            <div class="space-y-1-5">
+                <label class="block text-10 font-bold uppercase tracking-wider text-zinc-500" for="aiProviderSelect">Сервис (провайдер)</label>
+                <select id="aiProviderSelect" onchange="onAIProviderChange()" class="w-full bg-dark-850 border border-dark-700 rounded-xl px-2-5 py-2 text-xs font-bold text-white focus-volt">
+                    <option value="gemini">Google Gemini (AIza...)</option>
+                    <option value="openrouter">OpenRouter (sk-or-... · удобно из РФ)</option>
+                    <option value="openai">OpenAI / ChatGPT (sk-...)</option>
+                    <option value="deepseek">DeepSeek (sk-...)</option>
+                    <option value="groq">Groq (gsk_... · очень быстрый)</option>
+                    <option value="custom">Свой URL / прокси (OpenAI-совместимый)</option>
                 </select>
-                <button onclick="saveAISettings()" class="px-3 py-2 rounded-xl bg-volt-500 hover-bg-volt-400 text-dark-950 text-xs font-black active-press transition">Сохранить</button>
-                <button onclick="clearAIChatHistory()" class="px-2-5 py-2 rounded-xl bg-dark-800 hover-bg-rose-500-20 text-zinc-400 hover-text-rose-400 border border-dark-700 text-xs font-bold transition">Очистить</button>
+            </div>
+
+            <div id="aiBaseUrlWrap" class="hidden space-y-1-5">
+                <label class="block text-10 font-bold uppercase tracking-wider text-zinc-500" for="aiBaseUrlInput">Адрес сервера (Base URL)</label>
+                <input id="aiBaseUrlInput" type="url" placeholder="https://api.example.com/v1" class="ios-no-zoom w-full bg-dark-850 border border-dark-700 rounded-xl px-3 py-2 text-xs text-white focus-volt">
+            </div>
+
+            <div class="space-y-1-5">
+                <label class="block text-10 font-bold uppercase tracking-wider text-zinc-500" for="aiApiKeyInput">API-ключ</label>
+                <div class="relative">
+                    <input id="aiApiKeyInput" type="password" autocomplete="off" spellcheck="false" oninput="autoDetectAIProvider(this.value)" placeholder="Вставьте ваш API-ключ сюда..." class="ios-no-zoom w-full bg-dark-850 border border-dark-700 rounded-xl px-3 pr-9 py-2 text-xs text-white focus-volt">
+                    <button type="button" onclick="toggleAIKeyVisibility()" id="aiKeyEyeBtn" class="key-eye-btn" title="Показать/скрыть ключ" aria-label="Показать или скрыть ключ">👁</button>
+                </div>
+            </div>
+
+            <div class="space-y-1-5">
+                <div class="flex items-center justify-between gap-2">
+                    <label class="text-10 font-bold uppercase tracking-wider text-zinc-500" for="aiModelSelect">Модель</label>
+                    <button type="button" id="aiLoadModelsBtn" onclick="fetchAvailableModels()" class="text-10 font-bold text-sky-400 hover-text-sky-300">↻ Загрузить список</button>
+                </div>
+                <select id="aiModelSelect" onchange="onAIModelSelectChange()" class="w-full bg-dark-850 border border-dark-700 rounded-xl px-2-5 py-2 text-xs font-bold text-white focus-volt"></select>
+                <input id="aiCustomModelInput" type="text" placeholder="Введите ID модели вручную..." class="hidden ios-no-zoom w-full bg-dark-850 border border-dark-700 rounded-xl px-3 py-2 text-xs text-white focus-volt">
+            </div>
+
+            <div id="aiTestResult" class="hidden rounded-xl p-2-5 text-11 font-semibold leading-relaxed border"></div>
+
+            <div class="flex items-center gap-1-5 pt-0-5">
+                <button type="button" id="aiTestBtn" onclick="testAIConnection()" class="px-3 py-2 rounded-xl bg-dark-850 hover-bg-dark-800 border border-sky-500-30 text-sky-400 text-xs font-bold active-press transition">Проверить</button>
+                <button type="button" onclick="saveAISettings()" class="flex-1 px-3 py-2 rounded-xl bg-volt-500 hover-bg-volt-400 text-dark-950 text-xs font-black active-press transition">Сохранить</button>
+                <button type="button" onclick="removeAIKey()" class="px-2-5 py-2 rounded-xl bg-dark-800 hover-bg-rose-500-20 text-zinc-400 hover-text-rose-400 border border-dark-700 text-xs font-bold transition" title="Удалить сохранённый ключ">Сброс</button>
             </div>
         </div>
 
@@ -1056,7 +1123,7 @@
         <div id="aiChatMessages" class="flex-1 overflow-y-auto p-3-5 space-y-3 select-text"></div>
 
         <form onsubmit="handleAIChatSubmit(event)" class="p-3 border-t border-dark-700 bg-dark-950-80 flex items-center gap-2">
-            <input id="aiChatInput" type="text" placeholder="Спросите про веса, подходы, технику..." class="flex-1 bg-dark-850 border border-dark-700 rounded-xl px-3-5 py-2-5 text-sm text-white focus-volt">
+            <input id="aiChatInput" type="text" placeholder="Спросите про веса, подходы, технику..." class="ios-no-zoom flex-1 bg-dark-850 border border-dark-700 rounded-xl px-3-5 py-2-5 text-sm text-white focus-volt">
             <button type="submit" id="aiSendBtn" class="w-10 h-10 rounded-xl bg-volt-500 hover-bg-volt-400 text-dark-950 flex items-center justify-center shrink-0 active-press transition" aria-label="Отправить">
                 <svg width="18" height="18" class="w-4-5 h-4-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 5l7 7-7 7"/></svg>
             </button>
@@ -1065,12 +1132,12 @@
 
     <!-- ==================== МОДАЛЬНОЕ ОКНО: РЕЗЕРВНЫЕ КОПИИ И НАСТРОЙКИ ==================== -->
     <div id="backupModal" onclick="if(event.target === this) closeBackupModal()" class="hidden fixed inset-0 z-40 bg-black-80 backdrop-blur-sm flex items-end sm-items-center justify-center p-0 sm-p-4">
-        <div class="bg-dark-900 border border-dark-700 w-full max-w-md rounded-t-3xl sm-rounded-3xl p-4 sm-p-5 space-y-4 shadow-2xl">
+        <div class="bg-dark-900 border border-dark-700 w-full max-w-md rounded-t-3xl sm-rounded-3xl p-4 sm-p-5 space-y-4 shadow-2xl pb-safe">
             <div class="flex items-center justify-between">
                 <h3 class="text-base font-black text-white">Данные и настройки</h3>
                 <button onclick="closeBackupModal()" class="w-8 h-8 rounded-xl bg-dark-800 text-zinc-300 flex items-center justify-center font-bold" aria-label="Закрыть">✕</button>
             </div>
-            <p class="text-xs text-zinc-400 leading-relaxed">Весь прогресс хранится локально (<code class="text-zinc-300">localStorage</code>). Раз в неделю сохраняйте JSON-копию, чтобы ничего не потерять при чистке кэша.</p>
+            <p class="text-xs text-zinc-400 leading-relaxed">Весь прогресс хранится локально (<code class="text-zinc-300">localStorage</code>). Раз в неделю сохраняйте JSON-копию. Ваш API-ключ в резервную копию <b>не включается</b> для безопасности.</p>
 
             <button onclick="closeBackupModal(); openPWAModal();" class="w-full py-2-5 px-3 rounded-xl bg-sky-500-15 hover-bg-sky-500-25 border border-sky-500-30 text-sky-400 font-extrabold text-xs flex items-center justify-center gap-2 active-press transition">
                 <span>📲 Установить как приложение (PWA) / файлы</span>
@@ -1096,7 +1163,7 @@
                     <button onclick="playBeep()" class="px-2-5 py-1 rounded-lg bg-dark-850 border border-dark-700 text-volt-400 font-bold">Проверить</button>
                 </div>
                 <button onclick="confirmClearAllData()" class="w-full py-2-5 rounded-xl bg-rose-500-15 hover-bg-rose-500-25 border border-rose-500-30 text-rose-400 font-bold text-xs transition">
-                    Очистить все тренировки (убрать демо-данные)
+                    Очистить все тренировки (API-ключ сохранится)
                 </button>
                 <button onclick="confirmRestoreDemoData()" class="w-full py-2 rounded-xl bg-dark-850 hover-bg-dark-800 border border-dark-700 text-zinc-400 font-semibold text-xs transition">
                     Загрузить пример с демо-данными
@@ -1106,7 +1173,7 @@
     </div>
 
     <!-- ==================== КАСТОМНЫЙ ДИАЛОГ ПОДТВЕРЖДЕНИЯ ==================== -->
-    <div id="dialogModal" class="hidden fixed inset-0 z-60 bg-black-80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="dialogModal" onclick="if(event.target === this) cancelActiveDialog()" class="hidden fixed inset-0 z-60 bg-black-80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-dark-900 border border-dark-700 w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
             <h3 id="dialogTitle" class="text-base font-black text-white">Подтверждение</h3>
             <p id="dialogMessage" class="text-sm text-zinc-300 leading-relaxed"></p>
@@ -1123,7 +1190,54 @@
     <script>
         // ==================== 1. КОНСТАНТЫ И СПРАВОЧНИК ====================
         const STORAGE_KEY = 'ironlog_state_v2';
-        const APP_VERSION = 'v3-pwa';
+        const APP_VERSION = 'v4-pwa';
+        const BASE_TITLE = 'IRONLOG — Органайзер тренировок (PWA)';
+        const MAX_AI_HISTORY = 60;
+        const CUSTOM_MODEL_OPTION = '__custom__';
+
+        const AI_PROVIDERS = {
+            gemini: {
+                label: 'Google Gemini',
+                defaultModel: 'gemini-3.5-flash-lite',
+                models: ['gemini-3.5-flash-lite', 'gemini-3.8-flash'],
+                placeholder: 'AIza...'
+            },
+            openrouter: {
+                label: 'OpenRouter',
+                baseUrl: 'https://openrouter.ai/api/v1',
+                defaultModel: 'google/gemini-2.5-flash',
+                models: ['google/gemini-2.5-flash', 'openai/gpt-4o-mini', 'deepseek/deepseek-chat', 'meta-llama/llama-3.3-70b-instruct:free'],
+                placeholder: 'sk-or-...'
+            },
+            openai: {
+                label: 'OpenAI',
+                baseUrl: 'https://api.openai.com/v1',
+                defaultModel: 'gpt-4o-mini',
+                models: ['gpt-4o-mini', 'gpt-4.1-mini', 'gpt-4o'],
+                placeholder: 'sk-...'
+            },
+            deepseek: {
+                label: 'DeepSeek',
+                baseUrl: 'https://api.deepseek.com/v1',
+                defaultModel: 'deepseek-chat',
+                models: ['deepseek-chat', 'deepseek-reasoner'],
+                placeholder: 'sk-...'
+            },
+            groq: {
+                label: 'Groq',
+                baseUrl: 'https://api.groq.com/openai/v1',
+                defaultModel: 'llama-3.3-70b-versatile',
+                models: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'],
+                placeholder: 'gsk_...'
+            },
+            custom: {
+                label: 'Свой сервер',
+                baseUrl: '',
+                defaultModel: '',
+                models: [],
+                placeholder: 'API-ключ'
+            }
+        };
 
         const SPLIT_META = {
             push:   { label: 'Push (Жим)',   color: 'bg-volt-400',   text: 'text-volt-400',   badge: 'bg-volt-500-15 border-volt-500-30 text-volt-400' },
@@ -1691,7 +1805,7 @@
         }, null, 2);
 
         const PWA_SW_JS = [
-            "const CACHE_NAME = 'ironlog-pwa-v3';",
+            "const CACHE_NAME = 'ironlog-pwa-v4';",
             'const APP_SHELL = [',
             "  './',",
             "  './index.html',",
@@ -1711,7 +1825,7 @@
             '            .catch(() => null)',
             '        )',
             '      );',
-            '    }).then(() => self.skipWaiting())',
+            '    })',
             '  );',
             '});',
             '',
@@ -1746,7 +1860,7 @@
             '          }',
             '          return res;',
             '        })',
-            "        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html') || caches.match('./')))",
+            "        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html') || caches.match('./') || new Response('Offline', { status: 503 })))",
             '    );',
             '    return;',
             '  }',
@@ -1762,7 +1876,7 @@
             '          }',
             '          return res;',
             '        })',
-            '        .catch(() => cached);',
+            "        .catch(() => new Response('Offline', { status: 503, statusText: 'Offline' }));",
             '    })',
             '  );',
             '});',
@@ -1794,6 +1908,13 @@
             return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
         }
 
+        function isValidISODate(iso) {
+            if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+            const [y, m, d] = iso.split('-').map(Number);
+            const dt = new Date(y, m - 1, d);
+            return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+        }
+
         function formatDateISO(date) {
             const y = date.getFullYear();
             const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -1802,6 +1923,7 @@
         }
 
         function parseDateISO(iso) {
+            if (!isValidISODate(iso)) return new Date();
             const [y, m, d] = iso.split('-').map(Number);
             return new Date(y, m - 1, d);
         }
@@ -1824,17 +1946,26 @@
             return { title: full, sub: d.getFullYear() + ' г.' };
         }
 
+        function roundWeight(val) {
+            return Math.round((Number(val) || 0) * 100) / 100;
+        }
+
         function calcOneRM(weight, reps) {
             const w = Number(weight) || 0;
             const r = Number(reps) || 0;
             if (w <= 0 || r <= 0) return 0;
-            if (r === 1) return w;
+            if (r === 1) return roundWeight(w);
             return Math.round(w * (1 + r / 30) * 10) / 10;
         }
 
         function formatWeight(n) {
-            const num = Math.round((Number(n) || 0) * 10) / 10;
-            return Number.isInteger(num) ? String(num) : num.toFixed(1);
+            const num = Math.round((Number(n) || 0) * 100) / 100;
+            if (Number.isInteger(num)) return String(num);
+            return String(num);
+        }
+
+        function isTimedExercise(name) {
+            return /\(сек\)|планка/i.test(String(name || ''));
         }
 
         function showToast(text) {
@@ -1846,8 +1977,22 @@
             window._toastTimer = setTimeout(() => box.classList.add('hidden'), 2800);
         }
 
+        let _activeDialogResolver = null;
+
+        function cancelActiveDialog() {
+            const modal = document.getElementById('dialogModal');
+            if (modal) modal.classList.add('hidden');
+            if (_activeDialogResolver) {
+                const res = _activeDialogResolver;
+                _activeDialogResolver = null;
+                res(false);
+            }
+        }
+
         function showConfirmDialog(title, message, confirmLabel = 'Подтвердить', danger = false) {
+            if (_activeDialogResolver) cancelActiveDialog();
             return new Promise(resolve => {
+                _activeDialogResolver = resolve;
                 document.getElementById('dialogTitle').textContent = title;
                 document.getElementById('dialogMessage').textContent = message;
                 const okBtn = document.getElementById('dialogConfirmBtn');
@@ -1859,13 +2004,27 @@
                 document.getElementById('dialogModal').classList.remove('hidden');
                 okBtn.onclick = () => {
                     document.getElementById('dialogModal').classList.add('hidden');
+                    _activeDialogResolver = null;
                     resolve(true);
                 };
-                cancelBtn.onclick = () => {
-                    document.getElementById('dialogModal').classList.add('hidden');
-                    resolve(false);
-                };
+                cancelBtn.onclick = () => cancelActiveDialog();
             });
+        }
+
+        function defaultAIState() {
+            return {
+                provider: 'gemini',
+                baseUrl: '',
+                apiKey: '',
+                model: AI_PROVIDERS.gemini.defaultModel,
+                customModel: '',
+                history: [
+                    {
+                        role: 'assistant',
+                        text: 'Привет! Я встроенный **ИИ-Тренер IRONLOG**. Я вижу твою текущую тренировку, прошлые веса, вес тела и рекорды.\n\nНажми любую быструю кнопку выше или задай свой вопрос. Без API-ключа я работаю в локальном режиме — чтобы подключить нейросеть, нажми **«API»** вверху.'
+                    }
+                ]
+            };
         }
 
         function createDemoState() {
@@ -1982,16 +2141,7 @@
                         ]
                     }
                 },
-                ai: {
-                    apiKey: '',
-                    model: 'gemini-2.5-flash',
-                    history: [
-                        {
-                            role: 'assistant',
-                            text: 'Привет! Я встроенный **ИИ-Тренер IRONLOG**. Я вижу твою текущую тренировку, прошлые веса и рекорды.\n\nНажми любую быструю кнопку выше или задай свой вопрос. Без API-ключа Gemini я работаю в локальном режиме.'
-                        }
-                    ]
-                }
+                ai: defaultAIState()
             };
         }
 
@@ -2008,13 +2158,132 @@
                 bodyWeights: {},
                 workouts: {},
                 ai: {
-                    apiKey: '',
-                    model: 'gemini-2.5-flash',
+                    ...defaultAIState(),
                     history: [
                         { role: 'assistant', text: 'Дневник очищен! Создай первую тренировку или нажми **«План на сегодня»**, чтобы я собрал программу.' }
                     ]
                 }
             };
+        }
+
+        function normalizeState(raw) {
+            const today = formatDateISO(new Date());
+            const src = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+            const selectedDate = isValidISODate(src.selectedDate) ? src.selectedDate : today;
+            const rawPresets = Array.isArray(src.restPresets)
+                ? src.restPresets.map(Number).filter(n => Number.isFinite(n) && n > 0 && n <= 3600)
+                : [];
+            const restPresets = rawPresets.length ? rawPresets : [45, 60, 90, 120, 180, 300];
+            const defaultRestSec = (Number.isFinite(Number(src.defaultRestSec)) && Number(src.defaultRestSec) > 0)
+                ? Math.round(Number(src.defaultRestSec))
+                : 90;
+
+            const workouts = {};
+            if (src.workouts && typeof src.workouts === 'object' && !Array.isArray(src.workouts)) {
+                for (const [dateKey, w] of Object.entries(src.workouts)) {
+                    if (!isValidISODate(dateKey) || !w || typeof w !== 'object') continue;
+                    const exercises = Array.isArray(w.exercises)
+                        ? w.exercises.filter(ex => ex && typeof ex === 'object' && ex.name).map(ex => ({
+                            id: typeof ex.id === 'string' ? ex.id : uid(),
+                            name: String(ex.name),
+                            group: String(ex.group || 'Общее'),
+                            sets: Array.isArray(ex.sets)
+                                ? ex.sets.filter(s => s && typeof s === 'object').map(s => ({
+                                    weight: Math.max(0, roundWeight(s.weight)),
+                                    reps: Math.max(0, Math.round(Number(s.reps) || 0)),
+                                    done: Boolean(s.done)
+                                }))
+                                : []
+                        }))
+                        : [];
+                    workouts[dateKey] = {
+                        title: String(w.title || 'Тренировка'),
+                        split: SPLIT_META[w.split] ? w.split : 'custom',
+                        notes: String(w.notes || ''),
+                        exercises
+                    };
+                }
+            }
+
+            const bodyWeights = {};
+            if (src.bodyWeights && typeof src.bodyWeights === 'object' && !Array.isArray(src.bodyWeights)) {
+                for (const [dateKey, val] of Object.entries(src.bodyWeights)) {
+                    const num = Number(val);
+                    if (isValidISODate(dateKey) && Number.isFinite(num) && num >= 20 && num <= 300) {
+                        bodyWeights[dateKey] = Math.round(num * 10) / 10;
+                    }
+                }
+            }
+
+            const customExercises = Array.isArray(src.customExercises)
+                ? src.customExercises.filter(c => c && typeof c === 'object' && typeof c.name === 'string' && c.name.trim())
+                    .map(c => ({ name: c.name.trim(), group: String(c.group || 'Общее') }))
+                : [];
+
+            let activeTimer = null;
+            if (src.activeTimer && typeof src.activeTimer === 'object') {
+                const mode = src.activeTimer.mode === 'stopwatch' ? 'stopwatch' : 'countdown';
+                const endTime = Number(src.activeTimer.endTime);
+                const startTime = Number(src.activeTimer.startTime);
+                if (mode === 'countdown' && Number.isFinite(endTime) && endTime > 0) {
+                    activeTimer = { mode, endTime, startTime: null };
+                } else if (mode === 'stopwatch' && Number.isFinite(startTime) && startTime > 0) {
+                    activeTimer = { mode, endTime: null, startTime };
+                }
+            }
+
+            const rawAI = (src.ai && typeof src.ai === 'object' && !Array.isArray(src.ai)) ? src.ai : {};
+            const provider = AI_PROVIDERS[rawAI.provider] ? rawAI.provider : 'gemini';
+            let model = typeof rawAI.model === 'string' ? rawAI.model.trim() : '';
+            // Авто-миграция устаревшей/отключённой модели Gemini 2.0 Flash
+            if (provider === 'gemini' && (!model || model === 'gemini-2.0-flash')) {
+                model = AI_PROVIDERS.gemini.defaultModel;
+            }
+            if (!model && AI_PROVIDERS[provider].defaultModel) {
+                model = AI_PROVIDERS[provider].defaultModel;
+            }
+            const history = Array.isArray(rawAI.history)
+                ? rawAI.history.filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string' && !m.loading)
+                    .slice(-MAX_AI_HISTORY)
+                : defaultAIState().history;
+
+            return {
+                selectedDate,
+                autoRest: src.autoRest !== false,
+                keepScreenAwake: Boolean(src.keepScreenAwake),
+                restNotifications: Boolean(src.restNotifications),
+                defaultRestSec,
+                activeTimer,
+                restPresets,
+                customExercises,
+                bodyWeights,
+                workouts,
+                ai: {
+                    provider,
+                    baseUrl: typeof rawAI.baseUrl === 'string' ? rawAI.baseUrl.trim() : '',
+                    apiKey: typeof rawAI.apiKey === 'string' ? rawAI.apiKey.trim() : '',
+                    model,
+                    customModel: typeof rawAI.customModel === 'string' ? rawAI.customModel.trim() : '',
+                    history
+                }
+            };
+        }
+
+        function preserveUserPreferences(nextState, prevState) {
+            if (!prevState) return nextState;
+            nextState.autoRest = prevState.autoRest;
+            nextState.keepScreenAwake = prevState.keepScreenAwake;
+            nextState.restNotifications = prevState.restNotifications;
+            nextState.defaultRestSec = prevState.defaultRestSec;
+            nextState.restPresets = Array.isArray(prevState.restPresets) && prevState.restPresets.length ? [...prevState.restPresets] : nextState.restPresets;
+            if (prevState.ai) {
+                nextState.ai.provider = prevState.ai.provider || nextState.ai.provider;
+                nextState.ai.baseUrl = prevState.ai.baseUrl || '';
+                nextState.ai.apiKey = prevState.ai.apiKey || '';
+                nextState.ai.model = prevState.ai.model || nextState.ai.model;
+                nextState.ai.customModel = prevState.ai.customModel || '';
+            }
+            return nextState;
         }
 
         let appState = null;
@@ -2023,6 +2292,9 @@
         let progressMetric = 'maxWeight';
         let pickerGroupFilter = 'Все';
         let catalogGroupFilter = 'Все';
+        let _pickerItems = [];
+        let _catalogItems = [];
+        let _storageWarnShown = false;
 
         function loadState() {
             try {
@@ -2030,16 +2302,7 @@
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (parsed && typeof parsed === 'object' && parsed.workouts) {
-                        parsed.selectedDate = parsed.selectedDate || formatDateISO(new Date());
-                        parsed.restPresets = Array.isArray(parsed.restPresets) ? parsed.restPresets : [45, 60, 90, 120, 180, 300];
-                        parsed.customExercises = Array.isArray(parsed.customExercises) ? parsed.customExercises : [];
-                        parsed.bodyWeights = parsed.bodyWeights || {};
-                        parsed.keepScreenAwake = Boolean(parsed.keepScreenAwake);
-                        parsed.restNotifications = Boolean(parsed.restNotifications);
-                        parsed.activeTimer = parsed.activeTimer || null;
-                        parsed.ai = parsed.ai || { apiKey: '', model: 'gemini-2.5-flash', history: [] };
-                        if (!Array.isArray(parsed.ai.history)) parsed.ai.history = [];
-                        return parsed;
+                        return normalizeState(parsed);
                     }
                 }
             } catch (err) {
@@ -2050,20 +2313,35 @@
 
         function saveState() {
             try {
+                if (appState && appState.ai && Array.isArray(appState.ai.history) && appState.ai.history.length > MAX_AI_HISTORY) {
+                    appState.ai.history = appState.ai.history.slice(-MAX_AI_HISTORY);
+                }
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
             } catch (err) {
+                // Если закончилась квота — подрезаем историю чата и пробуем снова
+                if (err && err.name === 'QuotaExceededError' && appState?.ai?.history?.length > 10) {
+                    try {
+                        appState.ai.history = appState.ai.history.slice(-10);
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                        return;
+                    } catch {}
+                }
+                if (!_storageWarnShown) {
+                    _storageWarnShown = true;
+                    showToast('Не удалось сохранить данные (проверьте память браузера)');
+                }
                 console.warn('Ошибка сохранения:', err);
             }
         }
 
         function getFullCatalog() {
             const custom = appState.customExercises || [];
-            const seen = new Set(DEFAULT_CATALOG.map(x => x.name.toLowerCase()));
+            const seen = new Set(DEFAULT_CATALOG.map(x => x.name.trim().toLowerCase()));
             const merged = [...DEFAULT_CATALOG];
             for (const c of custom) {
-                if (c && c.name && !seen.has(c.name.toLowerCase())) {
-                    merged.push({ name: c.name, group: c.group || 'Общее', custom: true });
-                    seen.add(c.name.toLowerCase());
+                if (c && c.name && !seen.has(c.name.trim().toLowerCase())) {
+                    merged.push({ name: c.name.trim(), group: c.group || 'Общее', custom: true });
+                    seen.add(c.name.trim().toLowerCase());
                 }
             }
             return merged;
@@ -2071,7 +2349,7 @@
 
         // ==================== 5. ТОЧНЫЙ ТАЙМЕР ПО СИСТЕМНЫМ ЧАСАМ (DATE.NOW) ====================
         let timerState = {
-            mode: 'countdown', // 'countdown' | 'stopwatch'
+            mode: 'countdown',
             running: false,
             remainingSec: 90,
             elapsedSec: 0,
@@ -2123,15 +2401,17 @@
             if (!appState.restNotifications) return;
             if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
             try {
-                if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-                    const reg = await navigator.serviceWorker.ready;
-                    await reg.showNotification(title, {
-                        body,
-                        tag: 'ironlog-rest-timer',
-                        renotify: true,
-                        vibrate: [200, 100, 200]
-                    });
-                    return;
+                if ('serviceWorker' in navigator) {
+                    const reg = await navigator.serviceWorker.getRegistration();
+                    if (reg && typeof reg.showNotification === 'function') {
+                        await reg.showNotification(title, {
+                            body,
+                            tag: 'ironlog-rest-timer',
+                            renotify: true,
+                            vibrate: [200, 100, 200]
+                        });
+                        return;
+                    }
                 }
                 new Notification(title, { body, tag: 'ironlog-rest-timer' });
             } catch (e) {
@@ -2152,6 +2432,19 @@
             saveState();
         }
 
+        function updateTimerDisplayOnly() {
+            const disp = document.getElementById('timerDisplay');
+            const isCd = timerState.mode === 'countdown';
+            const sec = isCd ? timerState.remainingSec : timerState.elapsedSec;
+            const formatted = formatSec(sec);
+            if (disp) disp.textContent = formatted;
+            if (timerState.running) {
+                document.title = `${formatted} • IRONLOG`;
+            } else if (document.title !== BASE_TITLE) {
+                document.title = BASE_TITLE;
+            }
+        }
+
         function handleTimerFinished(overdueSec = 0) {
             timerState.remainingSec = 0;
             timerState.endTime = null;
@@ -2159,9 +2452,11 @@
             playBeep();
             if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
             const bar = document.getElementById('timerBar');
-            bar.classList.remove('timer-finished');
-            void bar.offsetWidth;
-            bar.classList.add('timer-finished');
+            if (bar) {
+                bar.classList.remove('timer-finished');
+                void bar.offsetWidth;
+                bar.classList.add('timer-finished');
+            }
             const msg = overdueSec >= 3
                 ? `Отдых вышел ${Math.round(overdueSec)}с назад — пора в подход!`
                 : 'Время отдыха вышло — пора в подход!';
@@ -2183,19 +2478,18 @@
                 const nextSec = Math.ceil(leftMs / 1000);
                 if (nextSec !== timerState.remainingSec) {
                     timerState.remainingSec = nextSec;
-                    renderTimerUI();
+                    updateTimerDisplayOnly();
                 }
             } else if (timerState.mode === 'stopwatch' && timerState.startTime) {
                 const nextSec = Math.max(0, Math.floor((now - timerState.startTime) / 1000));
                 if (nextSec !== timerState.elapsedSec) {
                     timerState.elapsedSec = nextSec;
-                    renderTimerUI();
+                    updateTimerDisplayOnly();
                 }
             }
         }
 
         function renderTimerUI() {
-            const disp = document.getElementById('timerDisplay');
             const toggleBtn = document.getElementById('timerToggleBtn');
             const modeCd = document.getElementById('modeCountdownBtn');
             const modeSw = document.getElementById('modeStopwatchBtn');
@@ -2207,7 +2501,7 @@
             const wakeBtn = document.getElementById('wakeLockQuickBtn');
 
             const isCd = timerState.mode === 'countdown';
-            disp.textContent = formatSec(isCd ? timerState.remainingSec : timerState.elapsedSec);
+            updateTimerDisplayOnly();
             toggleBtn.textContent = timerState.running ? 'Пауза' : 'Старт';
             toggleBtn.className = timerState.running
                 ? 'px-3 py-1-5 rounded-lg bg-amber-400 hover-bg-amber-300 text-dark-950 text-xs font-black active-press transition'
@@ -2261,18 +2555,24 @@
 
         function adjustTimer(delta) {
             if (timerState.running && timerState.mode === 'countdown' && timerState.endTime) {
-                timerState.endTime = Math.max(Date.now(), timerState.endTime + delta * 1000);
+                const nextEnd = timerState.endTime + delta * 1000;
+                if (nextEnd <= Date.now()) {
+                    timerState.remainingSec = 0;
+                    timerState.endTime = null;
+                    pauseTimer();
+                    return;
+                }
+                timerState.endTime = nextEnd;
                 persistActiveTimer();
                 syncTimerFromClock();
             } else {
                 timerState.remainingSec = Math.max(0, timerState.remainingSec + delta);
-                renderTimerUI();
+                updateTimerDisplayOnly();
             }
         }
 
         function startTimer() {
             if (timerState.running) return;
-            // Прогреваем AudioContext при клике пользователя (для Safari iOS)
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 if (AudioCtx) {
@@ -2281,7 +2581,8 @@
                 }
             } catch {}
 
-            document.getElementById('timerBar').classList.remove('timer-finished');
+            const bar = document.getElementById('timerBar');
+            if (bar) bar.classList.remove('timer-finished');
             const now = Date.now();
             if (timerState.mode === 'countdown') {
                 if (timerState.remainingSec <= 0) timerState.remainingSec = appState.defaultRestSec || 90;
@@ -2324,13 +2625,14 @@
 
         function resetTimer() {
             pauseTimer();
-            document.getElementById('timerBar').classList.remove('timer-finished');
+            const bar = document.getElementById('timerBar');
+            if (bar) bar.classList.remove('timer-finished');
             if (timerState.mode === 'countdown') {
                 timerState.remainingSec = appState.defaultRestSec || 90;
             } else {
                 timerState.elapsedSec = 0;
             }
-            renderTimerUI();
+            updateTimerDisplayOnly();
         }
 
         function triggerAutoRest() {
@@ -2345,9 +2647,16 @@
         function restoreActiveTimer() {
             const saved = appState.activeTimer;
             if (!saved) return;
-            timerState.mode = saved.mode || 'countdown';
-            timerState.endTime = saved.endTime || null;
-            timerState.startTime = saved.startTime || null;
+            const validCd = saved.mode === 'countdown' && Number.isFinite(Number(saved.endTime)) && Number(saved.endTime) > 0;
+            const validSw = saved.mode === 'stopwatch' && Number.isFinite(Number(saved.startTime)) && Number(saved.startTime) > 0;
+            if (!validCd && !validSw) {
+                appState.activeTimer = null;
+                saveState();
+                return;
+            }
+            timerState.mode = saved.mode;
+            timerState.endTime = validCd ? Number(saved.endTime) : null;
+            timerState.startTime = validSw ? Number(saved.startTime) : null;
             timerState.running = true;
             syncTimerFromClock();
             if (timerState.running && !timerState.intervalId) {
@@ -2369,7 +2678,11 @@
                     : 'nav-btn py-1-5 rounded-xl flex flex-col items-center gap-0-5 text-10 font-bold transition text-zinc-500 hover-text-white';
             });
             if (view === 'workout') renderWorkoutView();
-            if (view === 'calendar') renderCalendarView();
+            if (view === 'calendar') {
+                const sd = parseDateISO(appState.selectedDate);
+                calendarCursor = new Date(sd.getFullYear(), sd.getMonth(), 1);
+                renderCalendarView();
+            }
             if (view === 'progress') renderProgressView();
             if (view === 'catalog') renderCatalogView();
         }
@@ -2388,19 +2701,28 @@
         }
 
         function getPreviousExerciseStats(exName, beforeDate) {
+            const target = String(exName || '').trim().toLowerCase();
             const dates = Object.keys(appState.workouts)
                 .filter(d => d < beforeDate)
                 .sort((a, b) => b.localeCompare(a));
             for (const d of dates) {
                 const w = appState.workouts[d];
                 if (!w || !Array.isArray(w.exercises)) continue;
-                const found = w.exercises.find(e => e.name === exName);
+                const found = w.exercises.find(e => String(e.name || '').trim().toLowerCase() === target);
                 if (found && found.sets && found.sets.length > 0) {
                     const doneSets = found.sets.filter(s => s.done);
-                    const pool = doneSets.length ? doneSets : found.sets;
+                    const pool = (doneSets.length ? doneSets : found.sets)
+                        .filter(s => (Number(s.weight) || 0) > 0 || (Number(s.reps) || 0) > 0);
+                    if (!pool.length) continue;
                     let best = pool[0];
                     for (const s of pool) {
-                        if (calcOneRM(s.weight, s.reps) > calcOneRM(best.weight, best.reps) || (s.weight === best.weight && s.reps > best.reps)) {
+                        const sw = Number(s.weight) || 0;
+                        const sr = Number(s.reps) || 0;
+                        const bw = Number(best.weight) || 0;
+                        const br = Number(best.reps) || 0;
+                        const sRm = calcOneRM(sw, sr);
+                        const bRm = calcOneRM(bw, br);
+                        if (sRm > bRm || (sRm === bRm && (sw > bw || (sw === bw && sr > br)))) {
                             best = s;
                         }
                     }
@@ -2423,6 +2745,38 @@
                 }
             }
             return { volume: Math.round(volume), doneSets, totalSets };
+        }
+
+        function calcExerciseBestOneRM(ex) {
+            let bestOneRm = 0;
+            for (const s of ex?.sets || []) {
+                const rm = calcOneRM(s.weight, s.reps);
+                if (rm > bestOneRm) bestOneRm = rm;
+            }
+            return bestOneRm;
+        }
+
+        function refreshWorkoutLiveMetrics(exIndex) {
+            const w = appState.workouts[appState.selectedDate];
+            if (!w) return;
+            const totals = calcWorkoutTotals(w);
+            const volEl = document.getElementById('wTotalVolume');
+            const setsEl = document.getElementById('wTotalSets');
+            if (volEl) volEl.innerHTML = `${totals.volume.toLocaleString('ru-RU')} <span class="text-10 font-semibold text-zinc-400">кг</span>`;
+            if (setsEl) setsEl.innerHTML = `${totals.doneSets}<span class="text-zinc-500 font-bold">/${totals.totalSets}</span>`;
+
+            if (typeof exIndex === 'number' && w.exercises[exIndex]) {
+                const badgeEl = document.getElementById(`exOneRm_${exIndex}`);
+                const bestOneRm = calcExerciseBestOneRM(w.exercises[exIndex]);
+                if (badgeEl) {
+                    if (bestOneRm > 0) {
+                        badgeEl.textContent = `1ПМ ≈ ${formatWeight(bestOneRm)} кг`;
+                        badgeEl.classList.remove('hidden');
+                    } else {
+                        badgeEl.classList.add('hidden');
+                    }
+                }
+            }
         }
 
         function renderWorkoutView() {
@@ -2477,7 +2831,7 @@
             let html = `
                 <div class="bg-dark-900 border border-dark-700 rounded-2xl p-3-5 space-y-3">
                     <div class="flex items-start justify-between gap-2">
-                        <input type="text" value="${escapeHTML(workout.title)}" onchange="updateWorkoutTitle(this.value)" class="flex-1 min-w-0 bg-transparent text-base sm-text-lg font-black text-white focus-bg-850 rounded-lg px-1-5 -ml-1-5 py-0-5 transition" placeholder="Название тренировки">
+                        <input type="text" value="${escapeHTML(workout.title)}" oninput="updateWorkoutTitle(this.value)" onblur="if(!this.value.trim()) this.value='Тренировка';" class="flex-1 min-w-0 bg-transparent text-base sm-text-lg font-black text-white focus-bg-850 rounded-lg px-1-5 -ml-1-5 py-0-5 transition" placeholder="Название тренировки">
                         <select onchange="updateWorkoutSplit(this.value)" class="shrink-0 px-2 py-1 rounded-lg border text-10 font-extrabold uppercase tracking-wider bg-dark-850 focus-none ${splitMeta.badge}">
                             ${Object.entries(SPLIT_META).map(([k, m]) => `<option value="${k}" ${workout.split === k ? 'selected' : ''}>${m.label}</option>`).join('')}
                         </select>
@@ -2485,21 +2839,21 @@
                     <div class="grid grid-cols-3 gap-2">
                         <div class="bg-dark-850 border border-dark-700-80 rounded-xl p-2 text-center">
                             <div class="text-10 font-bold uppercase text-zinc-500">Тоннаж</div>
-                            <div class="text-sm sm-text-base font-black text-volt-400 tabular-nums">${totals.volume.toLocaleString('ru-RU')} <span class="text-10 font-semibold text-zinc-400">кг</span></div>
+                            <div id="wTotalVolume" class="text-sm sm-text-base font-black text-volt-400 tabular-nums">${totals.volume.toLocaleString('ru-RU')} <span class="text-10 font-semibold text-zinc-400">кг</span></div>
                         </div>
                         <div class="bg-dark-850 border border-dark-700-80 rounded-xl p-2 text-center">
                             <div class="text-10 font-bold uppercase text-zinc-500">Подходы</div>
-                            <div class="text-sm sm-text-base font-black text-white tabular-nums">${totals.doneSets}<span class="text-zinc-500 font-bold">/${totals.totalSets}</span></div>
+                            <div id="wTotalSets" class="text-sm sm-text-base font-black text-white tabular-nums">${totals.doneSets}<span class="text-zinc-500 font-bold">/${totals.totalSets}</span></div>
                         </div>
                         <div class="bg-dark-850 border border-dark-700-80 rounded-xl p-2 text-center">
                             <div class="text-10 font-bold uppercase text-zinc-500">Свой вес</div>
                             <div class="flex items-center justify-center gap-0-5">
-                                <input type="number" step="0.1" value="${bw}" onchange="updateBodyWeightForDate('${iso}', this.value)" placeholder="—" class="w-12 bg-transparent text-sm sm-text-base font-black text-sky-400 text-center tabular-nums focus-none">
+                                <input type="number" step="0.1" min="20" max="300" value="${bw}" onchange="updateBodyWeightForDate('${iso}', this)" placeholder="—" class="w-12 bg-transparent text-sm sm-text-base font-black text-sky-400 text-center tabular-nums focus-none">
                                 <span class="text-10 text-zinc-500 font-semibold">кг</span>
                             </div>
                         </div>
                     </div>
-                    <input type="text" value="${escapeHTML(workout.notes || '')}" onchange="updateWorkoutNotes(this.value)" placeholder="Заметка к тренировке (самочувствие, цель, сон)..." class="w-full bg-dark-850-70 border border-dark-700-70 rounded-xl px-3 py-1-5 text-xs text-zinc-200 focus-volt">
+                    <input type="text" value="${escapeHTML(workout.notes || '')}" oninput="updateWorkoutNotes(this.value)" placeholder="Заметка к тренировке (самочувствие, цель, сон)..." class="ios-no-zoom w-full bg-dark-850-70 border border-dark-700-70 rounded-xl px-3 py-1-5 text-xs text-zinc-200 focus-volt">
                 </div>
             `;
 
@@ -2513,17 +2867,12 @@
             } else {
                 workout.exercises.forEach((ex, exIndex) => {
                     const prev = getPreviousExerciseStats(ex.name, iso);
-                    let bestOneRm = 0;
-                    for (const s of ex.sets || []) {
-                        const rm = calcOneRM(s.weight, s.reps);
-                        if (rm > bestOneRm) bestOneRm = rm;
-                    }
+                    const timed = isTimedExercise(ex.name);
+                    const bestOneRm = calcExerciseBestOneRM(ex);
                     const prevHtml = prev
-                        ? `<span class="px-2 py-0-5 rounded-md bg-dark-800 border border-dark-700 text-10 font-semibold text-zinc-300">Прошлый раз: <b class="text-white">${formatWeight(prev.weight)} кг × ${prev.reps}</b></span>`
+                        ? `<span class="px-2 py-0-5 rounded-md bg-dark-800 border border-dark-700 text-10 font-semibold text-zinc-300">Прошлый раз: <b class="text-white">${prev.weight > 0 ? formatWeight(prev.weight) + ' кг × ' : ''}${prev.reps}${timed ? ' сек' : ''}</b></span>`
                         : `<span class="px-2 py-0-5 rounded-md bg-dark-800-60 text-10 font-semibold text-zinc-500">Первая запись</span>`;
-                    const oneRmHtml = bestOneRm > 0
-                        ? `<span class="px-2 py-0-5 rounded-md bg-volt-500-10 border border-volt-500-20 text-10 font-bold text-volt-400">1ПМ ≈ ${formatWeight(bestOneRm)} кг</span>`
-                        : '';
+                    const oneRmHtml = `<span id="exOneRm_${exIndex}" class="${bestOneRm > 0 ? '' : 'hidden'} px-2 py-0-5 rounded-md bg-volt-500-10 border border-volt-500-20 text-10 font-bold text-volt-400">1ПМ ≈ ${formatWeight(bestOneRm)} кг</span>`;
 
                     html += `
                         <article class="bg-dark-900 border border-dark-700 rounded-2xl p-3 sm-p-3-5 space-y-2-5">
@@ -2547,7 +2896,7 @@
                             </div>
 
                             <div class="sets-grid gap-1-5 px-1 text-10 font-bold uppercase tracking-wider text-zinc-500 text-center">
-                                <div>#</div><div>Вес (кг)</div><div>Повт.</div><div>✓</div><div></div>
+                                <div>#</div><div>Вес (кг)</div><div>${timed ? 'Сек.' : 'Повт.'}</div><div>✓</div><div></div>
                             </div>
 
                             <div class="space-y-1-5">
@@ -2556,12 +2905,12 @@
                                         <div class="text-xs font-black text-center ${s.done ? 'text-volt-400' : 'text-zinc-500'}">${sIndex + 1}</div>
                                         <div class="flex items-center bg-dark-900 rounded-lg border border-dark-700 overflow-hidden">
                                             <button onclick="stepSetValue(${exIndex}, ${sIndex}, 'weight', -2.5)" class="w-7 h-8 bg-dark-850 hover-bg-dark-800 text-zinc-300 font-black text-sm shrink-0">−</button>
-                                            <input type="number" step="0.5" min="0" value="${s.weight}" onchange="updateSetValue(${exIndex}, ${sIndex}, 'weight', this.value)" class="w-full min-w-0 h-8 bg-transparent text-center text-xs sm-text-sm font-extrabold text-white tabular-nums focus-none">
+                                            <input type="number" step="0.25" min="0" inputmode="decimal" value="${s.weight}" oninput="onSetInput(${exIndex}, ${sIndex}, 'weight', this.value)" onblur="normalizeSetInputDisplay(${exIndex}, ${sIndex}, 'weight', this)" class="w-full min-w-0 h-8 bg-transparent text-center text-xs sm-text-sm font-extrabold text-white tabular-nums focus-none">
                                             <button onclick="stepSetValue(${exIndex}, ${sIndex}, 'weight', 2.5)" class="w-7 h-8 bg-dark-850 hover-bg-dark-800 text-zinc-300 font-black text-sm shrink-0">+</button>
                                         </div>
                                         <div class="flex items-center bg-dark-900 rounded-lg border border-dark-700 overflow-hidden">
                                             <button onclick="stepSetValue(${exIndex}, ${sIndex}, 'reps', -1)" class="w-7 h-8 bg-dark-850 hover-bg-dark-800 text-zinc-300 font-black text-sm shrink-0">−</button>
-                                            <input type="number" step="1" min="0" value="${s.reps}" onchange="updateSetValue(${exIndex}, ${sIndex}, 'reps', this.value)" class="w-full min-w-0 h-8 bg-transparent text-center text-xs sm-text-sm font-extrabold text-white tabular-nums focus-none">
+                                            <input type="number" step="1" min="0" inputmode="numeric" value="${s.reps}" oninput="onSetInput(${exIndex}, ${sIndex}, 'reps', this.value)" onblur="normalizeSetInputDisplay(${exIndex}, ${sIndex}, 'reps', this)" class="w-full min-w-0 h-8 bg-transparent text-center text-xs sm-text-sm font-extrabold text-white tabular-nums focus-none">
                                             <button onclick="stepSetValue(${exIndex}, ${sIndex}, 'reps', 1)" class="w-7 h-8 bg-dark-850 hover-bg-dark-800 text-zinc-300 font-black text-sm shrink-0">+</button>
                                         </div>
                                         <button onclick="toggleSetDone(${exIndex}, ${sIndex})" class="h-8 rounded-lg flex items-center justify-center font-black transition active-press-xs ${s.done ? 'bg-volt-500 text-dark-950 shadow-volt' : 'bg-dark-900 border border-dark-700 text-zinc-500 hover-text-white'}" aria-label="Отметить подход">
@@ -2636,14 +2985,14 @@
         function updateWorkoutTitle(val) {
             const w = appState.workouts[appState.selectedDate];
             if (!w) return;
-            w.title = val.trim() || 'Тренировка';
+            w.title = String(val || '').trim() || 'Тренировка';
             saveState();
         }
 
         function updateWorkoutSplit(val) {
             const w = appState.workouts[appState.selectedDate];
             if (!w) return;
-            w.split = val;
+            w.split = SPLIT_META[val] ? val : 'custom';
             saveState();
             renderWorkoutView();
         }
@@ -2651,15 +3000,27 @@
         function updateWorkoutNotes(val) {
             const w = appState.workouts[appState.selectedDate];
             if (!w) return;
-            w.notes = val;
+            w.notes = String(val || '');
             saveState();
         }
 
-        function updateBodyWeightForDate(iso, val) {
-            const num = parseFloat(val);
-            if (!isNaN(num) && num >= 20 && num <= 300) appState.bodyWeights[iso] = Math.round(num * 10) / 10;
-            else if (val === '') delete appState.bodyWeights[iso];
-            saveState();
+        function updateBodyWeightForDate(iso, inputEl) {
+            const raw = String(inputEl.value || '').trim();
+            if (raw === '') {
+                delete appState.bodyWeights[iso];
+                saveState();
+                return;
+            }
+            const num = parseFloat(raw);
+            if (!isNaN(num) && num >= 20 && num <= 300) {
+                const rounded = Math.round(num * 10) / 10;
+                appState.bodyWeights[iso] = rounded;
+                inputEl.value = rounded;
+                saveState();
+            } else {
+                inputEl.value = appState.bodyWeights[iso] ?? '';
+                showToast('Введите корректный вес (20–300 кг)');
+            }
         }
 
         async function confirmDeleteWorkout() {
@@ -2682,8 +3043,9 @@
         function addSet(exIndex) {
             const w = appState.workouts[appState.selectedDate];
             if (!w || !w.exercises[exIndex]) return;
-            const sets = w.exercises[exIndex].sets;
-            const last = sets.length > 0 ? sets[sets.length - 1] : { weight: 20, reps: 10 };
+            const ex = w.exercises[exIndex];
+            const sets = ex.sets;
+            const last = sets.length > 0 ? sets[sets.length - 1] : { weight: 0, reps: isTimedExercise(ex.name) ? 45 : 10 };
             sets.push({ weight: Number(last.weight) || 0, reps: Number(last.reps) || 10, done: false });
             saveState();
             renderWorkoutView();
@@ -2701,18 +3063,27 @@
             const w = appState.workouts[appState.selectedDate];
             if (!w || !w.exercises[exIndex] || !w.exercises[exIndex].sets[sIndex]) return;
             const s = w.exercises[exIndex].sets[sIndex];
-            s[field] = Math.max(0, Math.round(((Number(s[field]) || 0) + delta) * 10) / 10);
+            const nextVal = Math.max(0, roundWeight((Number(s[field]) || 0) + delta));
+            s[field] = field === 'reps' ? Math.round(nextVal) : nextVal;
             saveState();
             renderWorkoutView();
         }
 
-        function updateSetValue(exIndex, sIndex, field, val) {
+        function onSetInput(exIndex, sIndex, field, val) {
             const w = appState.workouts[appState.selectedDate];
             if (!w || !w.exercises[exIndex] || !w.exercises[exIndex].sets[sIndex]) return;
             const num = parseFloat(val);
-            w.exercises[exIndex].sets[sIndex][field] = isNaN(num) || num < 0 ? 0 : (field === 'reps' ? Math.round(num) : Math.round(num * 10) / 10);
+            w.exercises[exIndex].sets[sIndex][field] = (isNaN(num) || num < 0)
+                ? 0
+                : (field === 'reps' ? Math.round(num) : roundWeight(num));
             saveState();
-            renderWorkoutView();
+            refreshWorkoutLiveMetrics(exIndex);
+        }
+
+        function normalizeSetInputDisplay(exIndex, sIndex, field, inputEl) {
+            const w = appState.workouts[appState.selectedDate];
+            if (!w || !w.exercises[exIndex] || !w.exercises[exIndex].sets[sIndex]) return;
+            inputEl.value = w.exercises[exIndex].sets[sIndex][field];
         }
 
         function toggleSetDone(exIndex, sIndex) {
@@ -2757,29 +3128,39 @@
         function renderExercisePickerList() {
             const q = (document.getElementById('pickerSearchInput').value || '').trim().toLowerCase();
             const list = document.getElementById('pickerExerciseList');
-            const filtered = getFullCatalog().filter(item => {
+            _pickerItems = getFullCatalog().filter(item => {
                 const matchGroup = pickerGroupFilter === 'Все' || item.group === pickerGroupFilter;
                 const matchText = !q || item.name.toLowerCase().includes(q) || item.group.toLowerCase().includes(q);
                 return matchGroup && matchText;
             });
-            if (filtered.length === 0) {
+            if (_pickerItems.length === 0) {
                 list.innerHTML = `<div class="p-6 text-center text-xs text-zinc-500">Ничего не найдено — добавьте своё упражнение ниже.</div>`;
                 return;
             }
-            list.innerHTML = filtered.map(item => `
+            list.innerHTML = _pickerItems.map((item, idx) => `
                 <div class="w-full p-2-5 sm-p-3 rounded-xl bg-dark-850 hover-bg-dark-800 border border-dark-700-80 flex items-center justify-between gap-2 transition">
-                    <button onclick="addExerciseToWorkout(decodeURIComponent('${encodeURIComponent(item.name)}'), decodeURIComponent('${encodeURIComponent(item.group)}'))" class="flex-1 text-left min-w-0">
+                    <button onclick="addExerciseFromPickerIdx(${idx})" class="flex-1 text-left min-w-0">
                         <div class="text-sm font-bold text-white truncate">${escapeHTML(item.name)}</div>
                         <div class="text-xs text-zinc-500">${escapeHTML(item.group)}</div>
                     </button>
                     <div class="flex items-center gap-1-5 shrink-0">
-                        <button onclick="openTechniqueModal(decodeURIComponent('${encodeURIComponent(item.name)}'), decodeURIComponent('${encodeURIComponent(item.group)}'))" title="Посмотреть технику и видео" class="w-8 h-8 rounded-lg bg-sky-500-15 hover-bg-sky-500-30 text-sky-400 border border-sky-500-30 flex items-center justify-center transition active-press">
+                        <button onclick="openTechniqueFromPickerIdx(${idx})" title="Посмотреть технику и видео" class="w-8 h-8 rounded-lg bg-sky-500-15 hover-bg-sky-500-30 text-sky-400 border border-sky-500-30 flex items-center justify-center transition active-press">
                             <svg width="14" height="14" class="w-3-5 h-3-5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                         </button>
-                        <button onclick="addExerciseToWorkout(decodeURIComponent('${encodeURIComponent(item.name)}'), decodeURIComponent('${encodeURIComponent(item.group)}'))" title="Добавить в тренировку" class="w-8 h-8 rounded-lg bg-dark-800 hover-bg-volt-500 text-zinc-300 flex items-center justify-center font-bold transition active-press">+</button>
+                        <button onclick="addExerciseFromPickerIdx(${idx})" title="Добавить в тренировку" class="w-8 h-8 rounded-lg bg-dark-800 hover-bg-volt-500 text-zinc-300 flex items-center justify-center font-bold transition active-press">+</button>
                     </div>
                 </div>
             `).join('');
+        }
+
+        function addExerciseFromPickerIdx(idx) {
+            const item = _pickerItems[idx];
+            if (item) addExerciseToWorkout(item.name, item.group);
+        }
+
+        function openTechniqueFromPickerIdx(idx) {
+            const item = _pickerItems[idx];
+            if (item) openTechniqueModal(item.name, item.group);
         }
 
         function addExerciseToWorkout(name, group, customSets = null) {
@@ -2788,7 +3169,7 @@
             }
             const prev = getPreviousExerciseStats(name, appState.selectedDate);
             const defaultWeight = prev ? prev.weight : 0;
-            const defaultReps = prev ? prev.reps : 10;
+            const defaultReps = prev ? prev.reps : (isTimedExercise(name) ? 45 : 10);
             const sets = customSets || [
                 { weight: defaultWeight, reps: defaultReps, done: false },
                 { weight: defaultWeight, reps: defaultReps, done: false },
@@ -2802,12 +3183,21 @@
             showToast(`Добавлено: ${name}`);
         }
 
+        function addCustomExerciseToCatalog(name, group) {
+            const exists = getFullCatalog().some(x => x.name.trim().toLowerCase() === name.trim().toLowerCase());
+            if (!exists) {
+                appState.customExercises.push({ name: name.trim(), group });
+                return true;
+            }
+            return false;
+        }
+
         function addCustomExerciseFromPicker() {
             const nameInput = document.getElementById('customExNamePicker');
             const group = document.getElementById('customExGroupPicker').value;
             const name = nameInput.value.trim();
-            if (!name) return;
-            appState.customExercises.push({ name, group });
+            if (!name) return showToast('Введите название упражнения');
+            addCustomExerciseToCatalog(name, group);
             nameInput.value = '';
             addExerciseToWorkout(name, group);
         }
@@ -2820,18 +3210,18 @@
 
             const q = (document.getElementById('catalogTabSearch').value || '').trim().toLowerCase();
             const list = document.getElementById('catalogTabList');
-            const filtered = getFullCatalog().filter(item => {
+            _catalogItems = getFullCatalog().filter(item => {
                 const matchGroup = catalogGroupFilter === 'Все' || item.group === catalogGroupFilter;
                 const matchText = !q || item.name.toLowerCase().includes(q) || item.group.toLowerCase().includes(q);
                 return matchGroup && matchText;
             });
-            if (!filtered.length) {
+            if (!_catalogItems.length) {
                 list.innerHTML = `<div class="p-6 text-center text-xs text-zinc-500">Упражнений не найдено.</div>`;
                 return;
             }
-            list.innerHTML = filtered.map(item => `
+            list.innerHTML = _catalogItems.map((item, idx) => `
                 <div class="w-full p-2-5 sm-p-3 rounded-xl bg-dark-850 hover-bg-dark-800 border border-dark-700-80 flex items-center justify-between gap-2 transition">
-                    <button onclick="openTechniqueModal(decodeURIComponent('${encodeURIComponent(item.name)}'), decodeURIComponent('${encodeURIComponent(item.group)}'))" class="flex-1 text-left min-w-0">
+                    <button onclick="openTechniqueFromCatalogIdx(${idx})" class="flex-1 text-left min-w-0">
                         <div class="text-sm font-bold text-white truncate">${escapeHTML(item.name)}</div>
                         <div class="text-xs text-zinc-500 flex items-center gap-1-5">
                             <span>${escapeHTML(item.group)}</span>
@@ -2839,13 +3229,23 @@
                         </div>
                     </button>
                     <div class="flex items-center gap-1-5 shrink-0">
-                        <button onclick="openTechniqueModal(decodeURIComponent('${encodeURIComponent(item.name)}'), decodeURIComponent('${encodeURIComponent(item.group)}'))" title="Посмотреть технику и видео" class="w-8 h-8 rounded-lg bg-sky-500-15 hover-bg-sky-500-30 text-sky-400 border border-sky-500-30 flex items-center justify-center transition active-press">
+                        <button onclick="openTechniqueFromCatalogIdx(${idx})" title="Посмотреть технику и видео" class="w-8 h-8 rounded-lg bg-sky-500-15 hover-bg-sky-500-30 text-sky-400 border border-sky-500-30 flex items-center justify-center transition active-press">
                             <svg width="14" height="14" class="w-3-5 h-3-5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                         </button>
-                        <button onclick="addExerciseToWorkout(decodeURIComponent('${encodeURIComponent(item.name)}'), decodeURIComponent('${encodeURIComponent(item.group)}'))" title="Добавить в тренировку" class="w-8 h-8 rounded-lg bg-dark-800 hover-bg-volt-500 text-zinc-300 flex items-center justify-center font-bold transition active-press">+</button>
+                        <button onclick="addExerciseFromCatalogIdx(${idx})" title="Добавить в тренировку" class="w-8 h-8 rounded-lg bg-dark-800 hover-bg-volt-500 text-zinc-300 flex items-center justify-center font-bold transition active-press">+</button>
                     </div>
                 </div>
             `).join('');
+        }
+
+        function addExerciseFromCatalogIdx(idx) {
+            const item = _catalogItems[idx];
+            if (item) addExerciseToWorkout(item.name, item.group);
+        }
+
+        function openTechniqueFromCatalogIdx(idx) {
+            const item = _catalogItems[idx];
+            if (item) openTechniqueModal(item.name, item.group);
         }
 
         function setCatalogGroup(g) { catalogGroupFilter = g; renderCatalogView(); }
@@ -2854,12 +3254,12 @@
             const nameInput = document.getElementById('customExNameTab');
             const group = document.getElementById('customExGroupTab').value;
             const name = nameInput.value.trim();
-            if (!name) return;
-            appState.customExercises.push({ name, group });
+            if (!name) return showToast('Введите название упражнения');
+            const added = addCustomExerciseToCatalog(name, group);
             saveState();
             nameInput.value = '';
             renderCatalogView();
-            showToast(`Добавлено в каталог: ${name}`);
+            showToast(added ? `Добавлено в каталог: ${name}` : 'Такое упражнение уже есть в каталоге');
         }
 
         // ==================== 9. КАЛЕНДАРЬ ====================
@@ -3043,33 +3443,67 @@
                 badge.innerHTML = '';
                 return;
             }
-            const points = [];
+            const rawSeries = [];
             Object.keys(appState.workouts).sort((a, b) => a.localeCompare(b)).forEach(d => {
                 const ex = (appState.workouts[d].exercises || []).find(e => e.name === name);
                 if (!ex || !ex.sets || !ex.sets.length) return;
                 const doneSets = ex.sets.filter(s => s.done);
                 const pool = doneSets.length ? doneSets : ex.sets;
-                let val = 0;
-                if (progressMetric === 'maxWeight') val = Math.max(...pool.map(s => Number(s.weight) || 0));
-                else if (progressMetric === 'oneRm') val = Math.max(...pool.map(s => calcOneRM(s.weight, s.reps)));
-                else val = Math.round(pool.reduce((acc, s) => acc + (Number(s.weight) || 0) * (Number(s.reps) || 0), 0));
-                points.push({ date: d, label: parseDateISO(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }), val });
+                rawSeries.push({ date: d, label: parseDateISO(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }), pool });
             });
+
+            const allZeroWeight = rawSeries.length > 0 && rawSeries.every(item => item.pool.every(s => (Number(s.weight) || 0) === 0));
+            const timed = isTimedExercise(name);
+            let unit = progressMetric === 'volume' ? 'тоннаж (кг)' : 'кг';
+            let deltaUnit = 'кг';
+
+            const points = rawSeries.map(item => {
+                let val = 0;
+                if (allZeroWeight) {
+                    if (progressMetric === 'volume') {
+                        val = Math.round(item.pool.reduce((acc, s) => acc + (Number(s.reps) || 0), 0));
+                        unit = timed ? 'всего (сек)' : 'всего повт.';
+                    } else {
+                        val = Math.max(...item.pool.map(s => Number(s.reps) || 0));
+                        unit = timed ? 'макс. (сек)' : 'макс. повт. (свой вес)';
+                    }
+                    deltaUnit = timed ? 'сек' : 'повт.';
+                } else if (progressMetric === 'maxWeight') {
+                    val = Math.max(...item.pool.map(s => Number(s.weight) || 0));
+                } else if (progressMetric === 'oneRm') {
+                    val = Math.max(...item.pool.map(s => calcOneRM(s.weight, s.reps)));
+                } else {
+                    val = Math.round(item.pool.reduce((acc, s) => acc + (Number(s.weight) || 0) * (Number(s.reps) || 0), 0));
+                }
+                return { date: item.date, label: item.label, val };
+            });
+
             if (points.length >= 2) {
-                const diff = Math.round((points[points.length - 1].val - points[0].val) * 10) / 10;
+                const diff = roundWeight(points[points.length - 1].val - points[0].val);
                 const cls = diff >= 0 ? 'bg-volt-500-15 text-volt-400 border-volt-500-30' : 'bg-rose-500-15 text-rose-400 border-rose-500-30';
-                badge.innerHTML = `<span class="px-2 py-0-5 rounded-lg border text-11 font-extrabold ${cls}">${diff > 0 ? '+' : ''}${formatWeight(diff)} кг</span>`;
+                badge.innerHTML = `<span class="px-2 py-0-5 rounded-lg border text-11 font-extrabold ${cls}">${diff > 0 ? '+' : ''}${formatWeight(diff)} ${deltaUnit}</span>`;
             } else badge.innerHTML = '';
-            box.innerHTML = buildSVGLineChart(points, progressMetric === 'volume' ? 'тоннаж (кг)' : 'кг', '#a3e635');
+            box.innerHTML = buildSVGLineChart(points, unit, '#a3e635');
         }
 
         function saveQuickBodyWeight() {
-            const num = parseFloat(document.getElementById('quickBodyWeightInput').value);
+            const input = document.getElementById('quickBodyWeightInput');
+            const raw = String(input.value || '').trim();
+            if (raw === '') {
+                delete appState.bodyWeights[appState.selectedDate];
+                saveState();
+                renderBodyWeightChart();
+                showToast('Запись веса удалена');
+                return;
+            }
+            const num = parseFloat(raw);
             if (isNaN(num) || num < 20 || num > 300) return showToast('Введите корректный вес (20–300 кг)');
-            appState.bodyWeights[appState.selectedDate] = Math.round(num * 10) / 10;
+            const rounded = Math.round(num * 10) / 10;
+            appState.bodyWeights[appState.selectedDate] = rounded;
+            input.value = rounded;
             saveState();
             renderBodyWeightChart();
-            showToast(`Вес записан: ${formatWeight(num)} кг`);
+            showToast(`Вес записан: ${formatWeight(rounded)} кг`);
         }
 
         function renderBodyWeightChart() {
@@ -3080,36 +3514,62 @@
             document.getElementById('bodyWeightChartBox').innerHTML = buildSVGLineChart(points, 'кг', '#38bdf8');
         }
 
-        function renderPRList() {
+        function calcAllPRs() {
             const prs = {};
             Object.entries(appState.workouts).forEach(([date, w]) => {
                 (w.exercises || []).forEach(ex => {
                     (ex.sets || []).forEach(s => {
-                        const weight = Number(s.weight) || 0, reps = Number(s.reps) || 0, rm = calcOneRM(weight, reps);
-                        if ((!prs[ex.name] || rm > prs[ex.name].oneRm || (weight > prs[ex.name].weight && rm === prs[ex.name].oneRm)) && (weight > 0 || reps > 0)) {
-                            prs[ex.name] = { weight, reps, oneRm: rm, date };
-                        }
+                        if (!s.done) return;
+                        const weight = Number(s.weight) || 0;
+                        const reps = Number(s.reps) || 0;
+                        if (weight <= 0 && reps <= 0) return;
+                        const rm = calcOneRM(weight, reps);
+                        const prev = prs[ex.name];
+                        const isBetter = !prev
+                            || rm > prev.oneRm
+                            || (rm === prev.oneRm && weight > prev.weight)
+                            || (rm === prev.oneRm && weight === prev.weight && reps > prev.reps);
+                        if (isBetter) prs[ex.name] = { weight, reps, oneRm: rm, date };
                     });
                 });
             });
-            const list = Object.entries(prs).sort((a, b) => b[1].oneRm - a[1].oneRm).slice(0, 8);
+            return prs;
+        }
+
+        function renderPRList() {
+            const prs = calcAllPRs();
+            const list = Object.entries(prs)
+                .sort((a, b) => {
+                    if (b[1].oneRm !== a[1].oneRm) return b[1].oneRm - a[1].oneRm;
+                    return b[1].reps - a[1].reps;
+                })
+                .slice(0, 10);
             const box = document.getElementById('prListBox');
             if (!list.length) {
-                box.innerHTML = `<div class="text-xs text-zinc-500 col-span-full py-2">Рекорды появятся после первой тренировки.</div>`;
+                box.innerHTML = `<div class="text-xs text-zinc-500 col-span-full py-2">Отмечайте выполненные подходы (✓), чтобы фиксировать рекорды.</div>`;
                 return;
             }
-            box.innerHTML = list.map(([name, pr]) => `
-                <div class="bg-dark-850 border border-dark-700-80 rounded-xl p-2-5 flex items-center justify-between gap-2">
-                    <div class="min-w-0">
-                        <div class="text-xs font-extrabold text-white truncate">${escapeHTML(name)}</div>
-                        <div class="text-10 text-zinc-500">${parseDateISO(pr.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</div>
+            box.innerHTML = list.map(([name, pr]) => {
+                const timed = isTimedExercise(name);
+                const mainLabel = pr.weight > 0
+                    ? `${formatWeight(pr.weight)} кг × ${pr.reps}`
+                    : (timed ? `${pr.reps} сек` : `Свой вес × ${pr.reps}`);
+                const subLabel = pr.weight > 0
+                    ? `1ПМ ≈ ${formatWeight(pr.oneRm)} кг`
+                    : (timed ? 'Удержание' : 'Повторения');
+                return `
+                    <div class="bg-dark-850 border border-dark-700-80 rounded-xl p-2-5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="text-xs font-extrabold text-white truncate">${escapeHTML(name)}</div>
+                            <div class="text-10 text-zinc-500">${parseDateISO(pr.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="text-xs font-black text-volt-400 tabular-nums">${mainLabel}</div>
+                            <div class="text-10 text-zinc-400 tabular-nums">${subLabel}</div>
+                        </div>
                     </div>
-                    <div class="text-right shrink-0">
-                        <div class="text-xs font-black text-volt-400 tabular-nums">${formatWeight(pr.weight)} кг × ${pr.reps}</div>
-                        <div class="text-10 text-zinc-400 tabular-nums">1ПМ ≈ ${formatWeight(pr.oneRm)}</div>
-                    </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
         // ==================== 11. PWA: ИКОНКИ, УСТАНОВКА, WAKE LOCK, SW ====================
@@ -3133,18 +3593,15 @@
             const ctx = canvas.getContext('2d');
             if (!ctx) return;
 
-            // Сплошной тёмный фон edge-to-edge (для maskable и iOS)
             ctx.fillStyle = '#09090b';
             ctx.fillRect(0, 0, size, size);
 
-            // Мягкое неоновое свечение
             const grad = ctx.createRadialGradient(size / 2, size / 2, size * 0.08, size / 2, size / 2, size * 0.52);
             grad.addColorStop(0, 'rgba(163, 230, 53, 0.25)');
             grad.addColorStop(1, 'rgba(9, 9, 11, 0)');
             ctx.fillStyle = grad;
             ctx.fillRect(0, 0, size, size);
 
-            // Внутренний лаймовый квадрат в безопасной зоне (56% от стороны)
             const badgeSize = size * 0.56;
             const bx = (size - badgeSize) / 2;
             const by = (size - badgeSize) / 2;
@@ -3164,7 +3621,6 @@
             ctx.closePath();
             ctx.fill();
 
-            // Гантель
             ctx.strokeStyle = '#09090b';
             ctx.lineWidth = Math.max(2, size * 0.056);
             ctx.lineCap = 'round';
@@ -3174,13 +3630,11 @@
             const innerH = size * 0.125;
             const outerH = size * 0.072;
 
-            // Гриф
             ctx.beginPath();
             ctx.moveTo(size / 2 - innerX, cy);
             ctx.lineTo(size / 2 + innerX, cy);
             ctx.stroke();
 
-            // Блины внутренние
             ctx.beginPath();
             ctx.moveTo(size / 2 - innerX, cy - innerH);
             ctx.lineTo(size / 2 - innerX, cy + innerH);
@@ -3188,7 +3642,6 @@
             ctx.lineTo(size / 2 + innerX, cy + innerH);
             ctx.stroke();
 
-            // Блины внешние
             ctx.beginPath();
             ctx.moveTo(size / 2 - outerX, cy - outerH);
             ctx.lineTo(size / 2 - outerX, cy + outerH);
@@ -3266,13 +3719,15 @@
         }
 
         async function requestWakeLockIfNeeded() {
-            if (!('wakeLock' in navigator) || !appState.keepScreenAwake || document.hidden) return;
+            if (!('wakeLock' in navigator) || !appState.keepScreenAwake || document.hidden) return false;
+            if (wakeLockSentinel) return true;
             try {
-                if (wakeLockSentinel) return;
                 wakeLockSentinel = await navigator.wakeLock.request('screen');
                 wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+                return true;
             } catch (e) {
                 console.warn('WakeLock error:', e);
+                return false;
             }
         }
 
@@ -3280,14 +3735,25 @@
             if (!('wakeLock' in navigator)) {
                 return showToast('Браузер не поддерживает удержание экрана');
             }
-            appState.keepScreenAwake = !appState.keepScreenAwake;
-            saveState();
-            if (appState.keepScreenAwake) {
-                await requestWakeLockIfNeeded();
+            if (!appState.keepScreenAwake) {
+                appState.keepScreenAwake = true;
+                const ok = await requestWakeLockIfNeeded();
+                if (!ok) {
+                    appState.keepScreenAwake = false;
+                    saveState();
+                    renderTimerUI();
+                    updatePWAUI();
+                    return showToast('Не удалось удержать экран (нужен HTTPS или выключите энергосбережение)');
+                }
+                saveState();
                 showToast('Экран не будет гаснуть во время тренировки');
-            } else if (wakeLockSentinel) {
-                try { await wakeLockSentinel.release(); } catch {}
-                wakeLockSentinel = null;
+            } else {
+                appState.keepScreenAwake = false;
+                saveState();
+                if (wakeLockSentinel) {
+                    try { await wakeLockSentinel.release(); } catch {}
+                    wakeLockSentinel = null;
+                }
                 showToast('Автоблокировка экрана возвращена');
             }
             renderTimerUI();
@@ -3330,10 +3796,8 @@
             const swActive = Boolean(swRegistration && swRegistration.active);
             const isHttp = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
 
-            // Баннер установки в шапке
             document.getElementById('pwaInstallBanner').classList.toggle('hidden', standalone || !deferredInstallPrompt);
 
-            // Статусы в модалке
             const statusGrid = document.getElementById('pwaStatusGrid');
             if (statusGrid) {
                 statusGrid.innerHTML = `
@@ -3352,7 +3816,6 @@
                 `;
             }
 
-            // Блок инструкции установки
             const installBox = document.getElementById('pwaInstallBox');
             if (installBox) {
                 if (standalone) {
@@ -3381,11 +3844,11 @@
                 }
             }
 
-            // Переключатели
             const wakeSw = document.getElementById('wakeLockSwitch');
             const wakeDesc = document.getElementById('wakeLockDesc');
             if (wakeSw) {
                 wakeSw.className = appState.keepScreenAwake ? 'pwa-switch on' : 'pwa-switch';
+                wakeSw.setAttribute('aria-checked', String(Boolean(appState.keepScreenAwake)));
                 wakeDesc.textContent = 'wakeLock' in navigator
                     ? 'Держит таймер открытым во время подхода'
                     : 'Не поддерживается этим браузером';
@@ -3395,7 +3858,9 @@
             const notifDesc = document.getElementById('notifDesc');
             if (notifSw) {
                 const granted = typeof Notification !== 'undefined' && Notification.permission === 'granted';
-                notifSw.className = (appState.restNotifications && granted) ? 'pwa-switch on' : 'pwa-switch';
+                const isOn = Boolean(appState.restNotifications && granted);
+                notifSw.className = isOn ? 'pwa-switch on' : 'pwa-switch';
+                notifSw.setAttribute('aria-checked', String(isOn));
                 notifDesc.textContent = typeof Notification === 'undefined'
                     ? 'Недоступно (на iOS работает после установки на экран «Домой»)'
                     : (Notification.permission === 'denied' ? 'Заблокировано в настройках браузера' : 'Пуш по окончании отдыха (в фоне)');
@@ -3411,7 +3876,7 @@
                 swRegistration = reg;
                 updatePWAUI();
 
-                if (reg.waiting) {
+                if (reg.waiting && navigator.serviceWorker.controller) {
                     swWaitingWorker = reg.waiting;
                     document.getElementById('swUpdateBanner').classList.remove('hidden');
                 }
@@ -3440,19 +3905,38 @@
             }
         }
 
-        // ==================== 12. РЕЗЕРВНЫЕ КОПИИ JSON ====================
+        // ==================== 12. РЕЗЕРВНЫЕ КОПИИ JSON (БЕЗ УТЕЧКИ API-КЛЮЧА) ====================
         function openBackupModal() { document.getElementById('backupModal').classList.remove('hidden'); }
         function closeBackupModal() { document.getElementById('backupModal').classList.add('hidden'); }
 
+        function buildExportPayload() {
+            const safeCopy = JSON.parse(JSON.stringify(appState));
+            if (safeCopy.ai) safeCopy.ai.apiKey = '';
+            safeCopy.activeTimer = null;
+            return safeCopy;
+        }
+
         function exportDataJSON() {
-            const payload = JSON.stringify(appState, null, 2);
+            const payload = JSON.stringify(buildExportPayload(), null, 2);
             triggerBlobDownload(new Blob([payload], { type: 'application/json' }), `ironlog-backup-${formatDateISO(new Date())}.json`);
-            showToast('JSON-бэкап выгружен');
+            showToast('JSON-бэкап выгружен (без API-ключа)');
         }
 
         async function copyJSONToClipboard() {
-            try { await navigator.clipboard.writeText(JSON.stringify(appState)); showToast('Бэкап скопирован в буфер'); }
-            catch { showToast('Не удалось скопировать — используйте файл JSON'); }
+            try {
+                await navigator.clipboard.writeText(JSON.stringify(buildExportPayload()));
+                showToast('Бэкап скопирован в буфер (без API-ключа)');
+            } catch {
+                showToast('Не удалось скопировать — используйте файл JSON');
+            }
+        }
+
+        function resetTimerRuntime() {
+            pauseTimer();
+            timerState.mode = 'countdown';
+            timerState.remainingSec = appState.defaultRestSec || 90;
+            timerState.elapsedSec = 0;
+            renderTimerUI();
         }
 
         function importDataJSON(event) {
@@ -3463,82 +3947,300 @@
                 try {
                     const data = JSON.parse(String(reader.result));
                     if (!data || typeof data !== 'object' || !data.workouts) throw new Error('bad');
-                    appState = data;
+                    const prevAI = { ...appState.ai };
+                    const normalized = normalizeState(data);
+                    // Не затираем локальный API-ключ пустым полем из бэкапа
+                    if (!normalized.ai.apiKey && prevAI.apiKey) {
+                        normalized.ai.provider = prevAI.provider;
+                        normalized.ai.baseUrl = prevAI.baseUrl;
+                        normalized.ai.apiKey = prevAI.apiKey;
+                        normalized.ai.model = prevAI.model;
+                        normalized.ai.customModel = prevAI.customModel;
+                    }
+                    appState = normalized;
                     saveState();
                     closeBackupModal();
-                    renderTimerUI();
+                    resetTimerRuntime();
+                    updateAIModeStatus();
                     switchView(currentView);
                     showToast('Данные успешно импортированы!');
-                } catch { showToast('Ошибка: неверный JSON-файл'); }
+                } catch {
+                    showToast('Ошибка: неверный JSON-файл');
+                }
             };
             reader.readAsText(file);
             event.target.value = '';
         }
 
         async function confirmClearAllData() {
-            const ok = await showConfirmDialog('Очистить дневник?', 'Все тренировки, вес тела и демо-данные будут удалены. Лучше сначала скачать JSON-копию.', 'Очистить всё', true);
+            const ok = await showConfirmDialog(
+                'Очистить дневник?',
+                'Все тренировки, вес тела и демо-данные будут удалены. Настройки таймера и ваш API-ключ сохранятся. Лучше сначала скачать JSON-копию.',
+                'Очистить всё',
+                true
+            );
             if (!ok) return;
-            appState = createEmptyState();
+            const prev = appState;
+            appState = preserveUserPreferences(createEmptyState(), prev);
             saveState();
             closeBackupModal();
-            renderTimerUI();
+            resetTimerRuntime();
+            updateAIModeStatus();
             switchView(currentView);
-            showToast('Дневник очищен');
+            showToast('Дневник очищен (API-ключ сохранён)');
         }
 
         async function confirmRestoreDemoData() {
-            const ok = await showConfirmDialog('Загрузить демо-данные?', 'Текущие записи будут заменены примером программы с графиками и историей.', 'Загрузить', false);
+            const ok = await showConfirmDialog(
+                'Загрузить демо-данные?',
+                'Текущие записи будут заменены примером программы с графиками и историей. Ваш API-ключ сохранится.',
+                'Загрузить',
+                false
+            );
             if (!ok) return;
-            appState = createDemoState();
+            const prev = appState;
+            appState = preserveUserPreferences(createDemoState(), prev);
             saveState();
             closeBackupModal();
-            renderTimerUI();
+            resetTimerRuntime();
+            updateAIModeStatus();
             switchView(currentView);
             showToast('Демо-данные загружены');
         }
 
-        // ==================== 13. ВСТРОЕННЫЙ ИИ-ТРЕНЕР ====================
+        // ==================== 13. ВСТРОЕННЫЙ ИИ-ТРЕНЕР (GEMINI + OPENAI-СОВМЕСТИМЫЕ API) ====================
+        let isAILoading = false;
+
         function formatChatMarkdown(raw) {
-            let s = escapeHTML(raw || '');
-            s = s.replace(/\*\*(.+?)\*\*/g, '<strong class="text-white font-extrabold">$1</strong>');
+            let s = escapeHTML(raw || '').replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n');
+            const lines = s.split('\n').map(line => {
+                if (/^#{1,3}\s+/.test(line)) {
+                    return `<strong class="text-white font-extrabold">${line.replace(/^#{1,3}\s+/, '')}</strong>`;
+                }
+                if (/^\s*[-*]\s+/.test(line)) {
+                    return `• ${line.replace(/^\s*[-*]\s+/, '')}`;
+                }
+                return line;
+            });
+            s = lines.join('\n');
             s = s.replace(/`([^`]+)`/g, '<code class="px-1 py-0-5 rounded bg-dark-950 text-volt-400 text-11">$1</code>');
+            s = s.replace(/\*\*([^*]+?)\*\*/g, '<strong class="text-white font-extrabold">$1</strong>');
+            s = s.replace(/(^|[\s(])\*([^*\n]+?)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
             return s.replace(/\n/g, '<br>');
         }
 
-        function openAICoachDrawer() {
+        function resolveActiveModel(provider, selectedModel, customModel) {
+            if (selectedModel === CUSTOM_MODEL_OPTION || provider === 'custom') {
+                return (customModel || '').trim();
+            }
+            return (selectedModel || '').trim() || (AI_PROVIDERS[provider]?.defaultModel || '');
+        }
+
+        function resolveOpenAICompatibleEndpoint(provider, baseUrl) {
+            const raw = provider === 'custom'
+                ? (baseUrl || '').trim()
+                : (AI_PROVIDERS[provider]?.baseUrl || '');
+            if (!raw) return '';
+            const clean = raw.replace(/\/+$/, '');
+            if (/\/chat\/completions$/i.test(clean)) return clean;
+            return `${clean}/chat/completions`;
+        }
+
+        function resolveOpenAIModelsEndpoint(provider, baseUrl) {
+            const raw = provider === 'custom'
+                ? (baseUrl || '').trim()
+                : (AI_PROVIDERS[provider]?.baseUrl || '');
+            if (!raw) return '';
+            const clean = raw.replace(/\/+$/, '').replace(/\/chat\/completions$/i, '');
+            return `${clean}/models`;
+        }
+
+        function populateAIModelSelect(provider, activeModel, customList = null) {
+            const select = document.getElementById('aiModelSelect');
+            const customInput = document.getElementById('aiCustomModelInput');
+            if (!select || !customInput) return;
+            const cfg = AI_PROVIDERS[provider] || AI_PROVIDERS.gemini;
+            const list = Array.isArray(customList) && customList.length ? customList : cfg.models;
+
+            const uniqueModels = [...new Set(list.filter(Boolean))];
+            if (activeModel && activeModel !== CUSTOM_MODEL_OPTION && !uniqueModels.includes(activeModel) && provider !== 'custom') {
+                uniqueModels.unshift(activeModel);
+            }
+
+            const options = uniqueModels.map(m => `<option value="${escapeHTML(m)}">${escapeHTML(m)}</option>`);
+            options.push(`<option value="${CUSTOM_MODEL_OPTION}">Другая модель (ввести вручную)</option>`);
+            select.innerHTML = options.join('');
+
+            if (provider === 'custom' && uniqueModels.length === 0) {
+                select.value = CUSTOM_MODEL_OPTION;
+                customInput.value = activeModel || '';
+            } else if (activeModel && uniqueModels.includes(activeModel)) {
+                select.value = activeModel;
+                customInput.value = appState.ai.customModel || '';
+            } else if (uniqueModels.length > 0 && !activeModel) {
+                select.value = uniqueModels[0];
+            } else if (activeModel) {
+                select.value = CUSTOM_MODEL_OPTION;
+                customInput.value = activeModel;
+            }
+            onAIModelSelectChange();
+        }
+
+        function onAIProviderChange() {
+            const provider = document.getElementById('aiProviderSelect').value;
+            const cfg = AI_PROVIDERS[provider] || AI_PROVIDERS.gemini;
+            document.getElementById('aiBaseUrlWrap').classList.toggle('hidden', provider !== 'custom');
+            document.getElementById('aiApiKeyInput').placeholder = cfg.placeholder || 'API-ключ';
+            hideAITestResult();
+            const preferred = provider === appState.ai.provider ? appState.ai.model : cfg.defaultModel;
+            populateAIModelSelect(provider, preferred);
+        }
+
+        function onAIModelSelectChange() {
+            const select = document.getElementById('aiModelSelect');
+            const customInput = document.getElementById('aiCustomModelInput');
+            const showCustom = select.value === CUSTOM_MODEL_OPTION;
+            customInput.classList.toggle('hidden', !showCustom);
+        }
+
+        function autoDetectAIProvider(rawKey) {
+            const k = String(rawKey || '').trim();
+            const select = document.getElementById('aiProviderSelect');
+            if (!select || select.value === 'custom' || k.length < 6) return;
+            let detected = null;
+            if (k.startsWith('AIza')) detected = 'gemini';
+            else if (k.startsWith('sk-or-')) detected = 'openrouter';
+            else if (k.startsWith('gsk_')) detected = 'groq';
+            else if (k.startsWith('sk-proj-')) detected = 'openai';
+            if (detected && select.value !== detected) {
+                select.value = detected;
+                onAIProviderChange();
+                showToast(`Определён сервис: ${AI_PROVIDERS[detected].label}`);
+            }
+        }
+
+        function toggleAIKeyVisibility() {
+            const input = document.getElementById('aiApiKeyInput');
+            const btn = document.getElementById('aiKeyEyeBtn');
+            const isPass = input.type === 'password';
+            input.type = isPass ? 'text' : 'password';
+            btn.textContent = isPass ? '🙈' : '👁';
+        }
+
+        function showAITestResult(text, ok = true) {
+            const el = document.getElementById('aiTestResult');
+            if (!el) return;
+            el.textContent = text;
+            el.className = ok
+                ? 'rounded-xl p-2-5 text-11 font-semibold leading-relaxed border bg-volt-500-10 border-volt-500-30 text-volt-400'
+                : 'rounded-xl p-2-5 text-11 font-semibold leading-relaxed border bg-rose-500-10 border-rose-500-30 text-rose-400';
+        }
+
+        function hideAITestResult() {
+            const el = document.getElementById('aiTestResult');
+            if (el) el.classList.add('hidden');
+        }
+
+        function syncAISettingsFields() {
+            const pSel = document.getElementById('aiProviderSelect');
+            const keyInp = document.getElementById('aiApiKeyInput');
+            const baseInp = document.getElementById('aiBaseUrlInput');
+            const eyeBtn = document.getElementById('aiKeyEyeBtn');
+            const provider = AI_PROVIDERS[appState.ai.provider] ? appState.ai.provider : 'gemini';
+            pSel.value = provider;
+            keyInp.value = appState.ai.apiKey || '';
+            keyInp.type = 'password';
+            eyeBtn.textContent = '👁';
+            keyInp.placeholder = AI_PROVIDERS[provider].placeholder || 'API-ключ';
+            baseInp.value = appState.ai.baseUrl || '';
+            document.getElementById('aiBaseUrlWrap').classList.toggle('hidden', provider !== 'custom');
+            populateAIModelSelect(provider, appState.ai.model || AI_PROVIDERS[provider].defaultModel);
+            hideAITestResult();
+        }
+
+        function openAICoachDrawer(openSettings = false) {
             updateAIModeStatus();
             document.getElementById('aiCoachOverlay').classList.remove('hidden');
-            document.getElementById('aiCoachDrawer').classList.remove('translate-x-full');
-            document.getElementById('aiApiKeyInput').value = appState.ai.apiKey || '';
-            document.getElementById('aiModelSelect').value = appState.ai.model || 'gemini-2.5-flash';
+            const drawer = document.getElementById('aiCoachDrawer');
+            drawer.classList.remove('drawer-closed');
+            drawer.setAttribute('aria-hidden', 'false');
+            syncAISettingsFields();
+            if (openSettings) {
+                document.getElementById('aiSettingsPanel').classList.remove('hidden');
+            }
             renderAIChatMessages();
         }
 
         function closeAICoachDrawer() {
             document.getElementById('aiCoachOverlay').classList.add('hidden');
-            document.getElementById('aiCoachDrawer').classList.add('translate-x-full');
+            const drawer = document.getElementById('aiCoachDrawer');
+            drawer.classList.add('drawer-closed');
+            drawer.setAttribute('aria-hidden', 'true');
         }
 
-        function toggleAISettings() { document.getElementById('aiSettingsPanel').classList.toggle('hidden'); }
+        function toggleAISettings() {
+            document.getElementById('aiSettingsPanel').classList.toggle('hidden');
+        }
 
         function updateAIModeStatus() {
             const status = document.getElementById('aiModeStatus');
-            if (appState.ai.apiKey && appState.ai.apiKey.trim().length > 10) {
-                status.textContent = `Подключён Gemini (${appState.ai.model || 'gemini-2.5-flash'})`;
+            const dot = document.getElementById('aiHeaderDot');
+            const hasKey = Boolean(appState.ai.apiKey && appState.ai.apiKey.trim().length > 5);
+            if (dot) dot.classList.toggle('hidden', !hasKey);
+            if (!status) return;
+            if (hasKey) {
+                const provLabel = AI_PROVIDERS[appState.ai.provider]?.label || appState.ai.provider;
+                status.textContent = `${provLabel} · ${appState.ai.model || 'модель не выбрана'}`;
                 status.className = 'text-11 font-semibold text-volt-400 truncate';
             } else {
-                status.textContent = 'Локальный режим (без API-ключа)';
+                status.textContent = 'Локальный режим (нажмите «API»)';
                 status.className = 'text-11 font-semibold text-zinc-400 truncate';
             }
         }
 
+        function readAISettingsDraft() {
+            const provider = document.getElementById('aiProviderSelect').value;
+            const baseUrl = document.getElementById('aiBaseUrlInput').value.trim();
+            const apiKey = document.getElementById('aiApiKeyInput').value.trim();
+            const selectedModel = document.getElementById('aiModelSelect').value;
+            const customModel = document.getElementById('aiCustomModelInput').value.trim();
+            const model = resolveActiveModel(provider, selectedModel, customModel);
+            return { provider, baseUrl, apiKey, model, customModel };
+        }
+
         function saveAISettings() {
-            appState.ai.apiKey = document.getElementById('aiApiKeyInput').value.trim();
-            appState.ai.model = document.getElementById('aiModelSelect').value;
+            const draft = readAISettingsDraft();
+            if (draft.apiKey && draft.provider === 'custom' && !draft.baseUrl) {
+                return showAITestResult('Укажите адрес сервера (Base URL) для режима «Свой сервер».', false);
+            }
+            if (draft.apiKey && !draft.model) {
+                return showAITestResult('Выберите или введите название модели.', false);
+            }
+            appState.ai.provider = draft.provider;
+            appState.ai.baseUrl = draft.baseUrl;
+            appState.ai.apiKey = draft.apiKey;
+            appState.ai.model = draft.model || (AI_PROVIDERS[draft.provider]?.defaultModel || '');
+            appState.ai.customModel = draft.customModel;
             saveState();
             updateAIModeStatus();
             document.getElementById('aiSettingsPanel').classList.add('hidden');
-            showToast(appState.ai.apiKey ? 'Gemini API подключён' : 'Включён локальный режим');
+            showToast(draft.apiKey ? `${AI_PROVIDERS[draft.provider].label} подключён` : 'Включён локальный режим');
+            renderAIChatMessages();
+        }
+
+        async function removeAIKey() {
+            if (!appState.ai.apiKey && !document.getElementById('aiApiKeyInput').value.trim()) {
+                return showToast('Ключ не был сохранён');
+            }
+            const ok = await showConfirmDialog('Удалить API-ключ?', 'ИИ-Тренер переключится в локальный офлайн-режим. Ваши тренировки не пострадают.', 'Удалить ключ', true);
+            if (!ok) return;
+            appState.ai.apiKey = '';
+            saveState();
+            document.getElementById('aiApiKeyInput').value = '';
+            hideAITestResult();
+            updateAIModeStatus();
+            renderAIChatMessages();
+            showToast('API-ключ удалён');
         }
 
         function clearAIChatHistory() {
@@ -3547,13 +4249,216 @@
             renderAIChatMessages();
         }
 
+        function formatAIHttpError(status, message, provider) {
+            const m = String(message || '');
+            if (/location is not supported/i.test(m)) {
+                return `Сервис ${AI_PROVIDERS[provider]?.label || provider} не поддерживает ваш регион (включите VPN или выберите OpenRouter).`;
+            }
+            if (status === 401 || /api key|invalid.*key|unauthenticated|unauthorized/i.test(m)) {
+                return 'Неверный API-ключ. Проверьте, что скопировали его целиком без пробелов.';
+            }
+            if (status === 402 || /insufficient.*balance|quota|billing|credits/i.test(m)) {
+                return 'На ключе закончился баланс или бесплатный лимит.';
+            }
+            if (status === 404 || /not found|does not exist/i.test(m)) {
+                return 'Модель не найдена — нажмите «↻ Загрузить список» и выберите актуальную модель.';
+            }
+            if (status === 429) {
+                return 'Слишком много запросов (лимит скорости). Подождите минуту и повторите.';
+            }
+            if (status === 403) {
+                return `Доступ запрещён (403): ${m || 'проверьте права ключа или регион'}.`;
+            }
+            return m ? `Ошибка API (${status || 'сеть'}): ${m}` : `Ошибка сети (HTTP ${status}). Проверьте интернет, CORS или URL.`;
+        }
+
+        async function parseJsonSafe(resp) {
+            const rawText = await resp.text();
+            if (!rawText) return { json: null, rawText: '' };
+            try { return { json: JSON.parse(rawText), rawText }; }
+            catch { return { json: null, rawText }; }
+        }
+
+        async function fetchAvailableModels() {
+            const draft = readAISettingsDraft();
+            if (!draft.apiKey) return showAITestResult('Сначала вставьте API-ключ, чтобы загрузить модели.', false);
+            const btn = document.getElementById('aiLoadModelsBtn');
+            btn.disabled = true;
+            btn.textContent = 'Загрузка...';
+            hideAITestResult();
+            try {
+                let models = [];
+                if (draft.provider === 'gemini') {
+                    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(draft.apiKey)}`);
+                    const { json, rawText } = await parseJsonSafe(resp);
+                    if (!resp.ok) throw new Error(formatAIHttpError(resp.status, json?.error?.message || rawText.slice(0, 140), draft.provider));
+                    models = (json?.models || [])
+                        .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+                        .map(m => String(m.name || '').replace(/^models\//, ''))
+                        .filter(n => n && !/tts|image|embedding|audio|robotics/i.test(n));
+                } else {
+                    const url = resolveOpenAIModelsEndpoint(draft.provider, draft.baseUrl);
+                    if (!url) throw new Error('Сначала укажите Base URL сервера.');
+                    const resp = await fetch(url, {
+                        headers: { 'Authorization': `Bearer ${draft.apiKey}` }
+                    });
+                    const { json, rawText } = await parseJsonSafe(resp);
+                    if (!resp.ok) throw new Error(formatAIHttpError(resp.status, json?.error?.message || rawText.slice(0, 140), draft.provider));
+                    models = (json?.data || []).map(m => String(m.id || '')).filter(Boolean).sort();
+                }
+                if (!models.length) throw new Error('Сервер вернул пустой список моделей.');
+                populateAIModelSelect(draft.provider, draft.model || models[0], models.slice(0, 120));
+                showAITestResult(`✓ Загружено моделей: ${models.length}. Выберите нужную и нажмите «Сохранить».`, true);
+            } catch (err) {
+                showAITestResult(err?.name === 'TypeError'
+                    ? 'Не удалось подключиться (ошибка сети, VPN или CORS). Проверьте адрес и интернет.'
+                    : (err.message || 'Ошибка загрузки моделей'), false);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '↻ Загрузить список';
+            }
+        }
+
+        async function callAICompletion(cfg, systemPrompt, messages) {
+            if (!cfg.apiKey) throw new Error('Не указан API-ключ.');
+            if (!cfg.model) throw new Error('Не указана модель.');
+
+            if (cfg.provider === 'gemini') {
+                const contents = messages.map(m => ({
+                    role: m.role === 'assistant' ? 'model' : 'user',
+                    parts: [{ text: m.text }]
+                }));
+                const resp = await fetch(
+                    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`,
+                    {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            systemInstruction: { parts: [{ text: systemPrompt }] },
+                            contents,
+                            generationConfig: { temperature: 0.6, maxOutputTokens: 2048 }
+                        })
+                    }
+                );
+                const { json, rawText } = await parseJsonSafe(resp);
+                if (!resp.ok) {
+                    throw new Error(formatAIHttpError(resp.status, json?.error?.message || rawText.slice(0, 160), cfg.provider));
+                }
+                const parts = json?.candidates?.[0]?.content?.parts || [];
+                const answer = parts.filter(p => !p.thought && typeof p.text === 'string').map(p => p.text).join('').trim();
+                if (!answer) {
+                    const reason = json?.candidates?.[0]?.finishReason || json?.promptFeedback?.blockReason || 'пустой ответ';
+                    throw new Error(`API вернул пустой ответ (${reason}). Попробуйте другую модель.`);
+                }
+                return answer;
+            }
+
+            // OpenAI-совместимые API (OpenRouter, OpenAI, DeepSeek, Groq, свой прокси)
+            const endpoint = resolveOpenAICompatibleEndpoint(cfg.provider, cfg.baseUrl);
+            if (!endpoint) throw new Error('Укажите корректный Base URL сервера.');
+            const apiMessages = [
+                { role: 'system', content: systemPrompt },
+                ...messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.text }))
+            ];
+            const resp = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${cfg.apiKey}`
+                },
+                body: JSON.stringify({
+                    model: cfg.model,
+                    messages: apiMessages,
+                    temperature: 0.6,
+                    max_tokens: 1200
+                })
+            });
+            const { json, rawText } = await parseJsonSafe(resp);
+            if (!resp.ok) {
+                throw new Error(formatAIHttpError(resp.status, json?.error?.message || rawText.slice(0, 160), cfg.provider));
+            }
+            const answer = (json?.choices?.[0]?.message?.content || '').trim();
+            if (!answer) throw new Error('API вернул пустой ответ. Проверьте модель.');
+            return answer;
+        }
+
+        async function testAIConnection() {
+            const draft = readAISettingsDraft();
+            if (!draft.apiKey) return showAITestResult('Сначала вставьте API-ключ.', false);
+            if (draft.provider === 'custom' && !draft.baseUrl) return showAITestResult('Укажите Base URL сервера.', false);
+            if (!draft.model) return showAITestResult('Выберите или введите модель.', false);
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                return showAITestResult('Нет подключения к интернету.', false);
+            }
+            const btn = document.getElementById('aiTestBtn');
+            btn.disabled = true;
+            btn.textContent = 'Проверка...';
+            try {
+                const reply = await callAICompletion(
+                    draft,
+                    'Отвечай кратко на русском языке (одно короткое предложение).',
+                    [{ role: 'user', text: 'Проверка связи. Ответь «Готов к тренировке!»' }]
+                );
+                showAITestResult(`✓ Работает! Ответ: ${reply.slice(0, 80)}. Нажмите «Сохранить».`, true);
+            } catch (err) {
+                showAITestResult(
+                    err?.name === 'TypeError'
+                        ? 'Ошибка сети / CORS (браузер не смог достучаться до сервера). Проверьте интернет, VPN или URL.'
+                        : (err.message || 'Не удалось подключиться'),
+                    false
+                );
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Проверить';
+            }
+        }
+
         function buildWorkoutContextText() {
             const iso = appState.selectedDate;
             const w = appState.workouts[iso];
-            if (!w || !w.exercises || !w.exercises.length) return `Дата: ${iso}. Тренировка не создана.`;
-            const t = calcWorkoutTotals(w);
-            const lines = w.exercises.map(ex => `- ${ex.name} (${ex.group}): ${(ex.sets || []).map(s => `${formatWeight(s.weight)}кг×${s.reps}${s.done ? '✓' : ''}`).join(', ')}`);
-            return `Дата: ${iso}. Название: "${w.title}" (${w.split}). Выполнено: ${t.doneSets}/${t.totalSets} подходов, тоннаж ${t.volume} кг.\nУпражнения:\n${lines.join('\n')}`;
+            const chunks = [];
+
+            if (w && w.exercises && w.exercises.length) {
+                const t = calcWorkoutTotals(w);
+                const lines = w.exercises.map(ex => {
+                    const timed = isTimedExercise(ex.name);
+                    const setsText = (ex.sets || []).map(s =>
+                        `${s.weight > 0 ? formatWeight(s.weight) + 'кг×' : ''}${s.reps}${timed ? 'с' : ''}${s.done ? '✓' : ''}`
+                    ).join(', ');
+                    return `- ${ex.name} (${ex.group}): ${setsText}`;
+                });
+                chunks.push(`Выбранный день (${iso}): "${w.title}" (${w.split}). Выполнено: ${t.doneSets}/${t.totalSets} подходов, тоннаж ${t.volume} кг.${w.notes ? ' Заметка: ' + w.notes : ''}\n${lines.join('\n')}`);
+            } else {
+                chunks.push(`Выбранный день (${iso}): тренировка не создана.`);
+            }
+
+            const bwDates = Object.keys(appState.bodyWeights).sort((a, b) => b.localeCompare(a));
+            if (bwDates.length) {
+                chunks.push(`Последний вес тела: ${formatWeight(appState.bodyWeights[bwDates[0]])} кг (${bwDates[0]}).`);
+            }
+
+            const recentDates = Object.keys(appState.workouts)
+                .filter(d => d !== iso)
+                .sort((a, b) => b.localeCompare(a))
+                .slice(0, 5);
+            if (recentDates.length) {
+                const recentLines = recentDates.map(d => {
+                    const rw = appState.workouts[d];
+                    const rt = calcWorkoutTotals(rw);
+                    return `- ${d}: ${rw.title} (${rt.volume} кг, ${rt.doneSets} подх.)`;
+                });
+                chunks.push(`Недавние тренировки:\n${recentLines.join('\n')}`);
+            }
+
+            const prs = Object.entries(calcAllPRs())
+                .sort((a, b) => b[1].oneRm - a[1].oneRm)
+                .slice(0, 6);
+            if (prs.length) {
+                const prLines = prs.map(([name, pr]) => `- ${name}: ${pr.weight > 0 ? formatWeight(pr.weight) + 'кг×' : ''}${pr.reps}${pr.weight > 0 ? ` (1ПМ≈${formatWeight(pr.oneRm)}кг)` : ''}`);
+                chunks.push(`Личные рекорды:\n${prLines.join('\n')}`);
+            }
+
+            return chunks.join('\n\n');
         }
 
         function generateLocalCoachReply(prompt) {
@@ -3565,23 +4470,31 @@
                 }
             }
             if (q.includes('план') || q.includes('составь')) {
+                let tplKey = 'push';
+                if (/ног|присед|legs|квадриц|ягодиц/.test(q)) tplKey = 'legs';
+                else if (/спин|тяг|pull|бицепс/.test(q)) tplKey = 'pull';
+                else if (/фул|все тело|всё тело|full/.test(q)) tplKey = 'full';
+                const tpl = SPLIT_TEMPLATES[tplKey];
+                const listText = tpl.exercises.map((e, i) => `${i + 1}. ${e.name} — ${e.sets}×${e.reps}`).join('\n');
                 return {
-                    text: `**План на сегодня (сбалансированный Push):**\nНа базу ставим **4×10**, на изоляцию **3×12–15**.\n\n1. Жим штанги лёжа — 4×10\n2. Жим гантелей на наклонной — 4×10\n3. Жим гантелей сидя — 3×12\n4. Махи в стороны — 3×15\n5. Трицепс с канатом — 3×15\n\nОтдых: 2–3 мин в базе, 60–90 сек в изоляции.`,
-                    suggestedExercises: [
-                        { name: 'Жим штанги лёжа', group: 'Грудь', sets: 4, reps: 10, weight: 70 },
-                        { name: 'Жим гантелей на наклонной скамье', group: 'Грудь', sets: 4, reps: 10, weight: 22 },
-                        { name: 'Жим гантелей сидя', group: 'Плечи', sets: 3, reps: 12, weight: 16 },
-                        { name: 'Махи гантелями в стороны', group: 'Плечи', sets: 3, reps: 15, weight: 8 },
-                        { name: 'Разгибание рук на верхнем блоке с канатом', group: 'Руки', sets: 3, reps: 15, weight: 25 }
-                    ]
+                    text: `**План на сегодня (${tpl.title}):**\nНа базу ставим **4×10**, на изоляцию **3×12–15**.\n\n${listText}\n\nОтдых: 2–3 мин в базе, 60–90 сек в изоляции.`,
+                    suggestedTitle: tpl.title,
+                    suggestedSplit: tpl.split,
+                    suggestedExercises: tpl.exercises.map(e => {
+                        const prev = getPreviousExerciseStats(e.name, appState.selectedDate);
+                        return { ...e, weight: prev ? prev.weight : e.weight };
+                    })
                 };
             }
             if (q.includes('разминк') || q.includes('подводящ')) {
                 const firstEx = w?.exercises?.[0];
+                if (firstEx && isTimedExercise(firstEx.name)) {
+                    return { text: `**Разминка перед «${firstEx.name}»:**\n1. Суставная разминка плеч, запястий и таза (3–5 мин).\n2. Короткий пробный подход на 15–20 сек с контролем поясницы.` };
+                }
                 const topW = firstEx?.sets?.length ? Math.max(...firstEx.sets.map(s => Number(s.weight) || 0)) : 80;
-                const base = topW > 20 ? topW : 60;
-                const r = v => Math.max(20, Math.round(v / 2.5) * 2.5);
-                return { text: `**Разминка перед ${firstEx ? `«${firstEx.name}» (рабочий ${formatWeight(base)} кг)` : 'базовым жимом (ориентир 60 кг)'}:**\n\n1. 5 мин лёгкого кардио + вращения плеч/таза.\n2. Пустой гриф (20 кг) × 12–15 повт.\n3. **${r(base * 0.5)} кг** × 8 повт. (отдых 60с)\n4. **${r(base * 0.7)} кг** × 5 повт. (отдых 90с)\n5. **${r(base * 0.85)} кг** × 2–3 повт. (отдых 2 мин)` };
+                const base = topW > 20 ? topW : (topW > 0 ? topW : 60);
+                const r = v => Math.max(topW > 0 && topW <= 20 ? 5 : 20, Math.round(v / 2.5) * 2.5);
+                return { text: `**Разминка перед ${firstEx ? `«${firstEx.name}» (ориентир ${formatWeight(base)} кг)` : 'базовым упражнением (ориентир 60 кг)'}:**\n\n1. 5 мин лёгкого кардио + вращения плеч/таза.\n2. ${base > 20 ? 'Пустой гриф (20 кг)' : 'Лёгкий вес'} × 12–15 повт.\n3. **${r(base * 0.5)} кг** × 8 повт. (отдых 60с)\n4. **${r(base * 0.7)} кг** × 5 повт. (отдых 90с)\n5. **${r(base * 0.85)} кг** × 2–3 повт. (отдых 2 мин)` };
             }
             if (q.includes('замен')) {
                 return { text: `**Популярные замены без потери стимула:**\n\n• Жим штанги лёжа → **Жим гантелей на наклонной скамье** или **Брусья**\n• Приседания со штангой → **Жим ногами** + **Выпады**\n• Подтягивания → **Тяга верхнего блока к груди**\n• Тяга штанги в наклоне → **Тяга горизонтального блока**\n• Французский жим → **Разгибание рук с канатом на блоке**` };
@@ -3593,15 +4506,18 @@
                 w.exercises.forEach(ex => {
                     const sets = ex.sets || [];
                     if (!sets.length) return;
-                    const maxW = Math.max(...sets.map(s => Number(s.weight) || 0));
-                    if (sets.length >= 3 && sets.every(s => (Number(s.reps) || 0) >= 12) && maxW > 0) {
-                        advice.push(`• **${ex.name}**: все подходы по 12+ повт. — смело пробуй **${formatWeight(maxW + 2.5)} кг**.`);
+                    const doneSets = sets.filter(s => s.done);
+                    const pool = doneSets.length ? doneSets : sets;
+                    const maxW = Math.max(...pool.map(s => Number(s.weight) || 0));
+                    if (pool.length >= 3 && pool.every(s => (Number(s.reps) || 0) >= 12) && maxW > 0) {
+                        const tag = doneSets.length ? 'все подходы выполнены на 12+' : 'в плане все подходы 12+';
+                        advice.push(`• **${ex.name}**: ${tag} — пробуй **${formatWeight(maxW + 2.5)} кг**.`);
                     }
                 });
                 const volumeNote = t.totalSets > 22 ? 'Объём высокий (>22 подходов) — следи за восстановлением.' : (t.totalSets < 10 ? 'Объём умеренный — можно добавить 1 изоляцию (3×12–15).' : 'Объём оптимальный для гипертрофии.');
                 return { text: `**Разбор «${w.title}»:**\n• Подходов: **${t.doneSets}/${t.totalSets}**\n• Тоннаж: **${t.volume.toLocaleString('ru-RU')} кг**\n\n${volumeNote}\n${advice.length ? '\n**Точки роста:**\n' + advice.join('\n') : '\nДержи технику чистой и стремись к +1 повтору!'}` };
             }
-            return { text: `Понял вопрос! Сейчас я работаю в локальном офлайн-режиме.\n\nПопробуй быстрые кнопки сверху или укажи свой ключ **Gemini API** в шестерёнке в правом верхнем углу чата.` };
+            return { text: `Понял вопрос! Сейчас я работаю в локальном офлайн-режиме.\n\nПопробуй быстрые кнопки сверху или нажми **«API»** в правом верхнем углу чата, чтобы подключить свой ключ нейросети (Gemini / OpenRouter / OpenAI / DeepSeek / Groq).` };
         }
 
         function quickAIPrompt(type) {
@@ -3613,6 +4529,7 @@
 
         function handleAIChatSubmit(e) {
             e.preventDefault();
+            if (isAILoading) return;
             const input = document.getElementById('aiChatInput');
             const text = input.value.trim();
             if (!text) return;
@@ -3621,48 +4538,74 @@
         }
 
         async function sendMessageToAICoach(prompt, displayText) {
-            appState.ai.history.push({ role: 'user', text: displayText || prompt });
-            const loadingIdx = appState.ai.history.push({ role: 'assistant', text: 'Думаю над ответом...', loading: true }) - 1;
-            renderAIChatMessages();
-            const apiKey = (appState.ai.apiKey || '').trim();
-            const model = appState.ai.model || 'gemini-2.5-flash';
+            if (isAILoading) return;
+            isAILoading = true;
+            const sendBtn = document.getElementById('aiSendBtn');
+            if (sendBtn) sendBtn.disabled = true;
 
-            if (!apiKey || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
-                await new Promise(r => setTimeout(r, 240));
-                const local = generateLocalCoachReply(prompt);
-                appState.ai.history[loadingIdx] = { role: 'assistant', text: local.text, suggestedExercises: local.suggestedExercises || null };
+            try {
+                // Собираем последние 10 сообщений для памяти контекста
+                const priorHistory = appState.ai.history
+                    .filter(m => !m.loading && (m.role === 'user' || m.role === 'assistant') && m.text)
+                    .slice(-10)
+                    .map(m => ({ role: m.role, text: m.text }));
+                while (priorHistory.length && priorHistory[0].role === 'assistant') {
+                    priorHistory.shift();
+                }
+                priorHistory.push({ role: 'user', text: prompt });
+
+                appState.ai.history.push({ role: 'user', text: displayText || prompt });
+                const loadingIdx = appState.ai.history.push({ role: 'assistant', text: 'Думаю над ответом...', loading: true }) - 1;
+                renderAIChatMessages();
+
+                const apiKey = (appState.ai.apiKey || '').trim();
+                if (!apiKey || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+                    await new Promise(r => setTimeout(r, 220));
+                    const local = generateLocalCoachReply(prompt);
+                    appState.ai.history[loadingIdx] = {
+                        role: 'assistant',
+                        text: local.text,
+                        suggestedTitle: local.suggestedTitle || null,
+                        suggestedSplit: local.suggestedSplit || null,
+                        suggestedExercises: local.suggestedExercises || null
+                    };
+                } else {
+                    try {
+                        const sysPrompt = `Ты — опытный, дружелюбный и лаконичный персональный тренер по силовым тренировкам в приложении IRONLOG. Отвечай по-русски, структурировано и по делу (макс. 220 слов). Если не хватает данных — уточни, не выдумывай.\n\nКонтекст дневника пользователя:\n${buildWorkoutContextText()}`;
+                        const answer = await callAICompletion(appState.ai, sysPrompt, priorHistory);
+                        appState.ai.history[loadingIdx] = { role: 'assistant', text: answer };
+                    } catch (err) {
+                        const fallback = generateLocalCoachReply(prompt);
+                        const errText = err?.name === 'TypeError'
+                            ? 'Ошибка сети / CORS — проверьте интернет, VPN или настройки API.'
+                            : (err.message || 'Неизвестная ошибка API');
+                        appState.ai.history[loadingIdx] = {
+                            role: 'assistant',
+                            text: `Не удалось получить ответ от API (${errText})\n\nЛокальный разбор:\n${fallback.text}`,
+                            suggestedTitle: fallback.suggestedTitle || null,
+                            suggestedSplit: fallback.suggestedSplit || null,
+                            suggestedExercises: fallback.suggestedExercises || null
+                        };
+                    }
+                }
                 saveState();
                 renderAIChatMessages();
-                return;
+            } finally {
+                isAILoading = false;
+                if (sendBtn) sendBtn.disabled = false;
             }
-            try {
-                const sysPrompt = `Ты — опытный, дружелюбный и лаконичный персональный тренер по силовым тренировкам в приложении IRONLOG. Отвечай по-русски, структурировано и по делу (макс. 200 слов). Контекст дневника:\n${buildWorkoutContextText()}`;
-                const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        systemInstruction: { parts: [{ text: sysPrompt }] },
-                        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-                        generationConfig: { temperature: 0.6, maxOutputTokens: 600 }
-                    })
-                });
-                const json = await resp.json();
-                const answer = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (!answer) throw new Error(json?.error?.message || 'Пустой ответ API');
-                appState.ai.history[loadingIdx] = { role: 'assistant', text: answer };
-            } catch (err) {
-                const fallback = generateLocalCoachReply(prompt);
-                appState.ai.history[loadingIdx] = { role: 'assistant', text: `Не удалось подключиться к Gemini (${err.message}). Локальный разбор:\n\n${fallback.text}`, suggestedExercises: fallback.suggestedExercises || null };
-            }
-            saveState();
-            renderAIChatMessages();
         }
 
         function addSuggestedExercisesFromAI(msgIdx) {
             const msg = appState.ai.history[msgIdx];
             if (!msg || !Array.isArray(msg.suggestedExercises)) return;
             if (!appState.workouts[appState.selectedDate]) {
-                appState.workouts[appState.selectedDate] = { title: 'Тренировка от ИИ-Тренера', split: 'push', notes: '', exercises: [] };
+                appState.workouts[appState.selectedDate] = {
+                    title: msg.suggestedTitle || 'Тренировка от ИИ-Тренера',
+                    split: SPLIT_META[msg.suggestedSplit] ? msg.suggestedSplit : 'push',
+                    notes: '',
+                    exercises: []
+                };
             }
             msg.suggestedExercises.forEach(item => {
                 appState.workouts[appState.selectedDate].exercises.push({
@@ -3679,12 +4622,16 @@
         function renderAIChatMessages() {
             const container = document.getElementById('aiChatMessages');
             if (!container) return;
+            const hasKey = Boolean(appState.ai.apiKey && appState.ai.apiKey.trim().length > 5);
             container.innerHTML = appState.ai.history.map((m, idx) => {
                 if (m.role === 'user') return `<div class="flex justify-end"><div class="max-w-85 px-3-5 py-2-5 rounded-2xl rounded-br-sm bg-volt-500 text-dark-950 text-xs sm-text-sm font-bold leading-relaxed">${formatChatMarkdown(m.text)}</div></div>`;
                 const addBtn = Array.isArray(m.suggestedExercises) && m.suggestedExercises.length
                     ? `<button onclick="addSuggestedExercisesFromAI(${idx})" class="mt-2-5 w-full py-2 rounded-xl bg-volt-500-20 hover-bg-volt-500-30 border border-volt-500-40 text-volt-400 text-xs font-extrabold transition">+ Добавить упражнения в дневник</button>`
                     : '';
-                return `<div class="flex justify-start"><div class="max-w-92 px-3-5 py-2-5 rounded-2xl rounded-bl-sm bg-dark-850 border border-dark-700 text-zinc-200 text-xs sm-text-sm leading-relaxed ${m.loading ? 'opacity-60 animate-pulse' : ''}">${formatChatMarkdown(m.text)}${addBtn}</div></div>`;
+                const setupBtn = (!hasKey && idx === 0 && !m.loading)
+                    ? `<button onclick="document.getElementById('aiSettingsPanel').classList.remove('hidden')" class="mt-2-5 w-full py-2 rounded-xl bg-sky-500-15 hover-bg-sky-500-25 border border-sky-500-30 text-sky-400 text-xs font-extrabold transition">🔑 Подключить мой API-ключ</button>`
+                    : '';
+                return `<div class="flex justify-start"><div class="max-w-92 px-3-5 py-2-5 rounded-2xl rounded-bl-sm bg-dark-850 border border-dark-700 text-zinc-200 text-xs sm-text-sm leading-relaxed ${m.loading ? 'opacity-60 animate-pulse' : ''}">${formatChatMarkdown(m.text)}${addBtn}${setupBtn}</div></div>`;
             }).join('');
             container.scrollTop = container.scrollHeight;
         }
@@ -3730,13 +4677,13 @@
                 bench_press: `<svg viewBox="0 0 320 180" class="w-full h-full"><rect x="65" y="118" width="175" height="10" rx="5" fill="#27272a" stroke="#3f3f46"/><rect x="90" y="128" width="10" height="32" fill="#27272a"/><rect x="200" y="128" width="10" height="32" fill="#27272a"/><line x1="158" y1="44" x2="158" y2="96" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="92" cy="103" r="11" fill="#52525b"/><line x1="104" y1="110" x2="210" y2="112" stroke="#d4d4d8" stroke-width="14" stroke-linecap="round"/><line x1="210" y1="112" x2="242" y2="122" stroke="#a1a1aa" stroke-width="10" stroke-linecap="round"/><line x1="242" y1="122" x2="250" y2="156" stroke="#71717a" stroke-width="9" stroke-linecap="round"/><ellipse cx="145" cy="104" rx="20" ry="7" fill="#a3e635" class="muscle-active"/><line x1="142" y1="104" x2="158" y2="48" stroke="#e4e4e7" stroke-width="7" stroke-linecap="round"><animate attributeName="y2" values="48;92;48" dur="${dur}" ${spl}/></line><g><animateTransform attributeName="transform" type="translate" values="0,0; 0,44; 0,0" dur="${dur}" ${spl}/><circle cx="158" cy="48" r="17" fill="#18181c" stroke="#a3e635" stroke-width="3"/><circle cx="158" cy="48" r="5" fill="#d4d4d8"/></g><text x="16" y="24" fill="#a1a1aa" font-size="11" font-weight="700">ЖИМ ЛЁЖА</text></svg>`,
                 incline_press: `<svg viewBox="0 0 320 180" class="w-full h-full"><line x1="85" y1="88" x2="185" y2="132" stroke="#3f3f46" stroke-width="12" stroke-linecap="round"/><line x1="185" y1="132" x2="230" y2="128" stroke="#3f3f46" stroke-width="10" stroke-linecap="round"/><line x1="115" y1="102" x2="115" y2="160" stroke="#27272a" stroke-width="8"/><line x1="205" y1="130" x2="205" y2="160" stroke="#27272a" stroke-width="8"/><line x1="142" y1="36" x2="142" y2="96" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="96" cy="74" r="11" fill="#52525b"/><line x1="106" y1="84" x2="186" y2="120" stroke="#d4d4d8" stroke-width="14" stroke-linecap="round"/><line x1="186" y1="120" x2="230" y2="118" stroke="#a1a1aa" stroke-width="10" stroke-linecap="round"/><line x1="230" y1="118" x2="245" y2="156" stroke="#71717a" stroke-width="9" stroke-linecap="round"/><ellipse cx="130" cy="88" rx="17" ry="7" transform="rotate(24 130 88)" fill="#a3e635" class="muscle-active"/><line x1="126" y1="90" x2="142" y2="38" stroke="#e4e4e7" stroke-width="7" stroke-linecap="round"><animate attributeName="y2" values="38;86;38" dur="${dur}" ${spl}/></line><g><animateTransform attributeName="transform" type="translate" values="0,0; 0,48; 0,0" dur="${dur}" ${spl}/><rect x="128" y="29" width="28" height="16" rx="4" fill="#18181c" stroke="#a3e635" stroke-width="2.5"/></g><text x="16" y="24" fill="#a1a1aa" font-size="11" font-weight="700">ЖИМ НА НАКЛОННОЙ (30°)</text></svg>`,
                 fly: `<svg viewBox="0 0 320 180" class="w-full h-full"><circle cx="160" cy="48" r="13" fill="#52525b"/><line x1="160" y1="62" x2="160" y2="138" stroke="#71717a" stroke-width="22" stroke-linecap="round"/><line x1="128" y1="74" x2="192" y2="74" stroke="#a1a1aa" stroke-width="12" stroke-linecap="round"/><ellipse cx="160" cy="84" rx="26" ry="11" fill="#a3e635" class="muscle-active"/><path d="M 78 86 Q 108 58 148 86" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4"/><path d="M 242 86 Q 212 58 172 86" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4"/><line x1="128" y1="74" x2="78" y2="86" stroke="#e4e4e7" stroke-width="7" stroke-linecap="round"><animate attributeName="x2" values="78;146;78" dur="${dur}" ${spl}/><animate attributeName="y2" values="86;92;86" dur="${dur}" ${spl}/></line><circle cx="78" cy="86" r="9" fill="#18181c" stroke="#a3e635" stroke-width="2.5"><animate attributeName="cx" values="78;146;78" dur="${dur}" ${spl}/><animate attributeName="cy" values="86;92;86" dur="${dur}" ${spl}/></circle><line x1="192" y1="74" x2="242" y2="86" stroke="#e4e4e7" stroke-width="7" stroke-linecap="round"><animate attributeName="x2" values="242;174;242" dur="${dur}" ${spl}/><animate attributeName="y2" values="86;92;86" dur="${dur}" ${spl}/></line><circle cx="242" cy="86" r="9" fill="#18181c" stroke="#a3e635" stroke-width="2.5"><animate attributeName="cx" values="242;174;242" dur="${dur}" ${spl}/><animate attributeName="cy" values="86;92;86" dur="${dur}" ${spl}/></circle><text x="16" y="24" fill="#a1a1aa" font-size="11" font-weight="700">РАЗВОДКА / СВЕДЕНИЕ</text></svg>`,
-                dips: `<svg viewBox="0 0 320 180" class="w-full h-full"><line x1="115" y1="104" x2="205" y2="104" stroke="#52525b" stroke-width="6" stroke-linecap="round"/><line x1="125" y1="104" x2="125" y2="165" stroke="#3f3f46" stroke-width="5"/><line x1="195" y1="104" x2="195" y2="165" stroke="#3f3f46" stroke-width="5"/><line x1="160" y1="30" x2="160" y2="88" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4"/><g><animateTransform attributeName="transform" type="translate" values="0,0; 0,30; 0,0" dur="${dur}" ${spl}/><circle cx="172" cy="36" r="11" fill="#52525b"/><line x1="166" y1="48" x2="152" y2="96" stroke="#d4d4d8" stroke-width="14" stroke-linecap="round"/><ellipse cx="168" cy="63" rx="10" ry="12" transform="rotate(15 168 63)" fill="#a3e635" class="muscle-active"/><line x1="152" y1="96" x2="146" y2="132" stroke="#a1a1aa" stroke-width="9" stroke-linecap="round"/><line x1="146" y1="132" x2="132" y2="144" stroke="#71717a" stroke-width="8" stroke-linecap="round"/><line x1="162" y1="54" x2="160" y2="104" stroke="#e4e4e7" stroke-width="6" stroke-linecap="round"/></g><circle cx="160" cy="104" r="5" fill="#a3e635"/><text x="16" y="24" fill="#a1a1aa" font-size="11" font-weight="700">ОТЖИМАНИЯ НА БРУСЬЯХ</text></svg>`,
+                dips: `<svg viewBox="0 0 320 180" class="w-full h-full"><line x1="115" y1="104" x2="205" y2="104" stroke="#52525b" stroke-width="6" stroke-linecap="round"/><line x1="125" y1="104" x2="125" y2="165" stroke="#3f3f46" stroke-width="5"/><line x1="195" y1="104" x2="195" y2="165" stroke="#3f3f46" stroke-width="5"/><line x1="160" y1="30" x2="160" y2="88" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4"/><g><animateTransform attributeName="transform" type="translate" values="0,0; 0,30; 0,0" dur="${dur}" ${spl}/><circle cx="172" cy="36" r="11" fill="#52525b"/><line x1="166" y1="48" x2="152" y2="96" stroke="#d4d4d8" stroke-width="14" stroke-linecap="round"/><ellipse cx="168" cy="63" rx="10" ry="12" transform="rotate(15 168 63)" fill="#a3e635" class="muscle-active"/><line x1="152" y1="96" x2="146" y2="132" stroke="#a1a1aa" stroke-width="9" stroke-linecap="round"/><line x1="146" y1="132" x2="132" y2="144" stroke="#71717a" stroke-width="8" stroke-linecap="round"/></g><line x1="162" y1="54" x2="160" y2="104" stroke="#e4e4e7" stroke-width="6" stroke-linecap="round"><animate attributeName="y1" values="54;84;54" dur="${dur}" ${spl}/></line><circle cx="160" cy="104" r="5" fill="#a3e635"/><text x="16" y="24" fill="#a1a1aa" font-size="11" font-weight="700">ОТЖИМАНИЯ НА БРУСЬЯХ</text></svg>`,
                 pullup: `<svg viewBox="0 0 320 180" class="w-full h-full"><line x1="90" y1="30" x2="230" y2="30" stroke="#71717a" stroke-width="7" stroke-linecap="round"/><circle cx="122" cy="30" r="5" fill="#a3e635"/><circle cx="198" cy="30" r="5" fill="#a3e635"/><g><animateTransform attributeName="transform" type="translate" values="0,34; 0,0; 0,34" dur="${dur}" ${spl}/><circle cx="160" cy="32" r="11" fill="#52525b"/><line x1="160" y1="45" x2="160" y2="106" stroke="#d4d4d8" stroke-width="18" stroke-linecap="round"/><ellipse cx="146" cy="70" rx="8" ry="18" fill="#a3e635" class="muscle-active"/><ellipse cx="174" cy="70" rx="8" ry="18" fill="#a3e635" class="muscle-active"/><line x1="154" y1="106" x2="152" y2="140" stroke="#71717a" stroke-width="8" stroke-linecap="round"/><line x1="166" y1="106" x2="168" y2="140" stroke="#71717a" stroke-width="8" stroke-linecap="round"/></g><line x1="122" y1="30" x2="144" y2="54" stroke="#e4e4e7" stroke-width="6" stroke-linecap="round"><animate attributeName="y2" values="88;54;88" dur="${dur}" ${spl}/></line><line x1="198" y1="30" x2="176" y2="54" stroke="#e4e4e7" stroke-width="6" stroke-linecap="round"><animate attributeName="y2" values="88;54;88" dur="${dur}" ${spl}/></line><text x="16" y="166" fill="#a1a1aa" font-size="11" font-weight="700">ПОДТЯГИВАНИЯ</text></svg>`,
                 latpulldown: `<svg viewBox="0 0 320 180" class="w-full h-full"><rect x="132" y="114" width="56" height="8" rx="4" fill="#3f3f46"/><line x1="160" y1="122" x2="160" y2="160" stroke="#27272a" stroke-width="8"/><line x1="160" y1="8" x2="160" y2="42" stroke="#38bdf8" stroke-width="2"><animate attributeName="y2" values="36;80;36" dur="${dur}" ${spl}/></line><circle cx="160" cy="60" r="11" fill="#52525b"/><line x1="160" y1="72" x2="160" y2="112" stroke="#d4d4d8" stroke-width="18" stroke-linecap="round"/><ellipse cx="145" cy="90" rx="8" ry="15" fill="#a3e635" class="muscle-active"/><ellipse cx="175" cy="90" rx="8" ry="15" fill="#a3e635" class="muscle-active"/><g><animateTransform attributeName="transform" type="translate" values="0,0; 0,44; 0,0" dur="${dur}" ${spl}/><line x1="108" y1="36" x2="212" y2="36" stroke="#a3e635" stroke-width="5" stroke-linecap="round"/><circle cx="114" cy="36" r="4" fill="#e4e4e7"/><circle cx="206" cy="36" r="4" fill="#e4e4e7"/></g><line x1="142" y1="78" x2="114" y2="36" stroke="#e4e4e7" stroke-width="6" stroke-linecap="round"><animate attributeName="y2" values="36;80;36" dur="${dur}" ${spl}/></line><line x1="178" y1="78" x2="206" y2="36" stroke="#e4e4e7" stroke-width="6" stroke-linecap="round"><animate attributeName="y2" values="36;80;36" dur="${dur}" ${spl}/></line><text x="16" y="166" fill="#a1a1aa" font-size="11" font-weight="700">ТЯГА ВЕРХНЕГО БЛОКА</text></svg>`,
                 row: `<svg viewBox="0 0 320 180" class="w-full h-full"><line x1="40" y1="158" x2="280" y2="158" stroke="#3f3f46" stroke-width="2"/><line x1="196" y1="126" x2="156" y2="96" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4"/><line x1="124" y1="156" x2="132" y2="122" stroke="#71717a" stroke-width="10" stroke-linecap="round"/><line x1="132" y1="122" x2="120" y2="92" stroke="#a1a1aa" stroke-width="11" stroke-linecap="round"/><line x1="120" y1="92" x2="188" y2="62" stroke="#d4d4d8" stroke-width="15" stroke-linecap="round"/><circle cx="204" cy="54" r="11" fill="#52525b"/><ellipse cx="152" cy="70" rx="22" ry="7" transform="rotate(-24 152 70)" fill="#a3e635" class="muscle-active"/><line x1="178" y1="68" x2="196" y2="126" stroke="#e4e4e7" stroke-width="7" stroke-linecap="round"><animate attributeName="x2" values="196;156;196" dur="${dur}" ${spl}/><animate attributeName="y2" values="126;96;126" dur="${dur}" ${spl}/></line><circle cx="196" cy="126" r="15" fill="#18181c" stroke="#a3e635" stroke-width="3"><animate attributeName="cx" values="196;156;196" dur="${dur}" ${spl}/><animate attributeName="cy" values="126;96;126" dur="${dur}" ${spl}/></circle><text x="16" y="24" fill="#a1a1aa" font-size="11" font-weight="700">ТЯГА В НАКЛОНЕ / БЛОК</text></svg>`,
                 hinge: `<svg viewBox="0 0 320 180" class="w-full h-full"><line x1="40" y1="158" x2="280" y2="158" stroke="#3f3f46" stroke-width="2"/><line x1="184" y1="98" x2="184" y2="140" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4"/><line x1="154" y1="156" x2="160" y2="122" stroke="#71717a" stroke-width="11" stroke-linecap="round"/><line x1="160" y1="122" x2="156" y2="86" stroke="#a1a1aa" stroke-width="12" stroke-linecap="round"><animate attributeName="x2" values="156;122;156" dur="${dur}" ${spl}/><animate attributeName="y2" values="86;96;86" dur="${dur}" ${spl}/></line><circle cx="138" cy="100" r="11" fill="#a3e635" class="muscle-active"><animate attributeName="cx" values="154;122;154" dur="${dur}" ${spl}/><animate attributeName="cy" values="92;100;92" dur="${dur}" ${spl}/></circle><line x1="156" y1="86" x2="160" y2="40" stroke="#d4d4d8" stroke-width="15" stroke-linecap="round"><animate attributeName="x1" values="156;122;156" dur="${dur}" ${spl}/><animate attributeName="y1" values="86;96;86" dur="${dur}" ${spl}/><animate attributeName="x2" values="160;194;160" dur="${dur}" ${spl}/><animate attributeName="y2" values="40;72;40" dur="${dur}" ${spl}/></line><circle cx="160" cy="24" r="10" fill="#52525b"><animate attributeName="cx" values="160;206;160" dur="${dur}" ${spl}/><animate attributeName="cy" values="24;64;24" dur="${dur}" ${spl}/></circle><line x1="160" y1="48" x2="180" y2="96" stroke="#e4e4e7" stroke-width="6" stroke-linecap="round"><animate attributeName="x1" values="160;190;160" dur="${dur}" ${spl}/><animate attributeName="y1" values="48;76;48" dur="${dur}" ${spl}/><animate attributeName="y2" values="96;138;96" dur="${dur}" ${spl}/></line><circle cx="180" cy="96" r="16" fill="#18181c" stroke="#a3e635" stroke-width="3"><animate attributeName="cy" values="96;138;96" dur="${dur}" ${spl}/></circle><text x="16" y="24" fill="#a1a1aa" font-size="11" font-weight="700">ТАЗОВЫЙ НАКЛОН / ТЯГА</text></svg>`,
                 squat: `<svg viewBox="0 0 320 180" class="w-full h-full"><line x1="40" y1="158" x2="280" y2="158" stroke="#3f3f46" stroke-width="2"/><line x1="158" y1="36" x2="158" y2="90" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4"/><line x1="152" y1="156" x2="178" y2="122" stroke="#71717a" stroke-width="11" stroke-linecap="round"><animate attributeName="x2" values="158;184;158" dur="${dur}" ${spl}/><animate attributeName="y2" values="120;122;120" dur="${dur}" ${spl}/></line><line x1="158" y1="120" x2="154" y2="82" stroke="#d4d4d8" stroke-width="13" stroke-linecap="round"><animate attributeName="x1" values="158;184;158" dur="${dur}" ${spl}/><animate attributeName="y1" values="120;122;120" dur="${dur}" ${spl}/><animate attributeName="x2" values="154;122;154" dur="${dur}" ${spl}/><animate attributeName="y2" values="82;122;82" dur="${dur}" ${spl}/></line><ellipse cx="158" cy="100" rx="16" ry="7" fill="#a3e635" class="muscle-active"><animate attributeName="cy" values="102;120;102" dur="${dur}" ${spl}/></ellipse><line x1="154" y1="82" x2="156" y2="40" stroke="#e4e4e7" stroke-width="15" stroke-linecap="round"><animate attributeName="x1" values="154;122;154" dur="${dur}" ${spl}/><animate attributeName="y1" values="82;122;82" dur="${dur}" ${spl}/><animate attributeName="x2" values="156;156;156" dur="${dur}" ${spl}/><animate attributeName="y2" values="40;82;40" dur="${dur}" ${spl}/></line><circle cx="158" cy="24" r="10" fill="#52525b"><animate attributeName="cy" values="24;66;24" dur="${dur}" ${spl}/></circle><circle cx="154" cy="40" r="15" fill="#18181c" stroke="#a3e635" stroke-width="3"><animate attributeName="cy" values="40;82;40" dur="${dur}" ${spl}/></circle><text x="16" y="24" fill="#a1a1aa" font-size="11" font-weight="700">ПРИСЕДАНИЯ / ВЫПАДЫ</text></svg>`,
-                legpress: `<svg viewBox="0 0 320 180" class="w-full h-full"><line x1="66" y1="88" x2="108" y2="144" stroke="#3f3f46" stroke-width="12" stroke-linecap="round"/><line x1="108" y1="144" x2="148" y2="144" stroke="#3f3f46" stroke-width="10" stroke-linecap="round"/><line x1="138" y1="126" x2="262" y2="30" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="90" cy="84" r="10" fill="#52525b"/><line x1="94" y1="96" x2="118" y2="132" stroke="#d4d4d8" stroke-width="14" stroke-linecap="round"/><line x1="118" y1="132" x2="162" y2="104" stroke="#a3e635" stroke-width="12" stroke-linecap="round"><animate attributeName="x2" values="178;144;178" dur="${dur}" ${spl}/><animate attributeName="y2" values="88;94;88" dur="${dur}" ${spl}/></line><line x1="178" y1="88" x2="230" y2="54" stroke="#e4e4e7" stroke-width="10" stroke-linecap="round"><animate attributeName="x1" values="178;144;178" dur="${dur}" ${spl}/><animate attributeName="y1" values="88;94;88" dur="${dur}" ${spl}/><animate attributeName="x2" values="232;176;232" dur="${dur}" ${spl}/><animate attributeName="y2" values="52;92;52" dur="${dur}" ${spl}/></line><g><animateTransform attributeName="transform" type="translate" values="0,0; -56,40; 0,0" dur="${dur}" ${spl}/><line x1="216" y1="24" x2="254" y2="74" stroke="#a3e635" stroke-width="8" stroke-linecap="round"/></g><text x="16" y="24" fill="#a1a1aa" font-size="11" font-weight="700">ЖИМ НОГАМИ</text></svg>`,
+                legpress: `<svg viewBox="0 0 320 180" class="w-full h-full"><line x1="66" y1="88" x2="108" y2="144" stroke="#3f3f46" stroke-width="12" stroke-linecap="round"/><line x1="108" y1="144" x2="148" y2="144" stroke="#3f3f46" stroke-width="10" stroke-linecap="round"/><line x1="138" y1="126" x2="262" y2="30" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="90" cy="84" r="10" fill="#52525b"/><line x1="94" y1="96" x2="118" y2="132" stroke="#d4d4d8" stroke-width="14" stroke-linecap="round"/><line x1="118" y1="132" x2="178" y2="88" stroke="#a3e635" stroke-width="12" stroke-linecap="round"><animate attributeName="x2" values="178;144;178" dur="${dur}" ${spl}/><animate attributeName="y2" values="88;94;88" dur="${dur}" ${spl}/></line><line x1="178" y1="88" x2="232" y2="52" stroke="#e4e4e7" stroke-width="10" stroke-linecap="round"><animate attributeName="x1" values="178;144;178" dur="${dur}" ${spl}/><animate attributeName="y1" values="88;94;88" dur="${dur}" ${spl}/><animate attributeName="x2" values="232;176;232" dur="${dur}" ${spl}/><animate attributeName="y2" values="52;92;52" dur="${dur}" ${spl}/></line><g><animateTransform attributeName="transform" type="translate" values="0,0; -56,40; 0,0" dur="${dur}" ${spl}/><line x1="216" y1="24" x2="254" y2="74" stroke="#a3e635" stroke-width="8" stroke-linecap="round"/></g><text x="16" y="24" fill="#a1a1aa" font-size="11" font-weight="700">ЖИМ НОГАМИ</text></svg>`,
                 legext: `<svg viewBox="0 0 320 180" class="w-full h-full"><rect x="96" y="108" width="84" height="10" rx="5" fill="#3f3f46"/><rect x="96" y="54" width="12" height="60" rx="5" fill="#3f3f46"/><circle cx="118" cy="48" r="11" fill="#52525b"/><line x1="118" y1="60" x2="118" y2="100" stroke="#d4d4d8" stroke-width="14" stroke-linecap="round"/><line x1="118" y1="100" x2="178" y2="100" stroke="#e4e4e7" stroke-width="12" stroke-linecap="round"/><ellipse cx="152" cy="96" rx="22" ry="7" fill="#a3e635" class="muscle-active"/><line x1="178" y1="100" x2="180" y2="152" stroke="#e4e4e7" stroke-width="10" stroke-linecap="round"><animate attributeName="x2" values="180;234;180" dur="${dur}" ${spl}/><animate attributeName="y2" values="152;100;152" dur="${dur}" ${spl}/></line><circle cx="180" cy="148" r="8" fill="#18181c" stroke="#a3e635" stroke-width="3"><animate attributeName="cx" values="180;232;180" dur="${dur}" ${spl}/><animate attributeName="cy" values="148;100;148" dur="${dur}" ${spl}/></circle><text x="16" y="24" fill="#a1a1aa" font-size="11" font-weight="700">РАЗГИБАНИЕ НОГ</text></svg>`,
                 legcurl: `<svg viewBox="0 0 320 180" class="w-full h-full"><rect x="75" y="114" width="142" height="10" rx="5" fill="#3f3f46"/><circle cx="96" cy="98" r="11" fill="#52525b"/><line x1="108" y1="106" x2="172" y2="106" stroke="#d4d4d8" stroke-width="14" stroke-linecap="round"/><line x1="172" y1="106" x2="216" y2="106" stroke="#a1a1aa" stroke-width="12" stroke-linecap="round"/><ellipse cx="192" cy="98" rx="18" ry="6" fill="#a3e635" class="muscle-active"/><line x1="216" y1="106" x2="262" y2="106" stroke="#e4e4e7" stroke-width="9" stroke-linecap="round"><animate attributeName="x2" values="262;196;262" dur="${dur}" ${spl}/><animate attributeName="y2" values="106;56;106" dur="${dur}" ${spl}/></line><circle cx="256" cy="100" r="8" fill="#18181c" stroke="#a3e635" stroke-width="3"><animate attributeName="cx" values="256;194;256" dur="${dur}" ${spl}/><animate attributeName="cy" values="100;58;100" dur="${dur}" ${spl}/></circle><text x="16" y="24" fill="#a1a1aa" font-size="11" font-weight="700">СГИБАНИЕ НОГ ЛЁЖА</text></svg>`,
                 calf: `<svg viewBox="0 0 320 180" class="w-full h-full"><rect x="115" y="146" width="90" height="12" rx="4" fill="#3f3f46"/><g><animateTransform attributeName="transform" type="translate" values="0,8; 0,-18; 0,8" dur="${dur}" ${spl}/><line x1="158" y1="48" x2="158" y2="132" stroke="#d4d4d8" stroke-width="16" stroke-linecap="round"/><ellipse cx="152" cy="106" rx="10" ry="18" fill="#a3e635" class="muscle-active"/><line x1="146" y1="138" x2="176" y2="138" stroke="#e4e4e7" stroke-width="9" stroke-linecap="round"/><circle cx="158" cy="30" r="11" fill="#52525b"/></g><text x="16" y="24" fill="#a1a1aa" font-size="11" font-weight="700">ПОДЪЁМ НА НОСКИ</text></svg>`,
@@ -3796,8 +4743,8 @@
                 footer.innerHTML = `<span>В зале без интернета используйте вкладку «2D-Схема (офлайн)».</span>`;
                 return;
             }
-            const ytWatchUrl = `https://www.youtube.com/watch?v=${data.videoId}`;
-            const thumbUrl = `https://i.ytimg.com/vi/${data.videoId}/hqdefault.jpg`;
+            const ytWatchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(data.videoId)}`;
+            const thumbUrl = `https://i.ytimg.com/vi/${encodeURIComponent(data.videoId)}/hqdefault.jpg`;
             slot.innerHTML = `
                 <img src="${thumbUrl}" alt="${escapeHTML(name)}" class="w-full h-full object-cover opacity-55" onerror="this.style.display='none'">
                 <div class="absolute inset-0 poster-scrim flex flex-col items-center justify-center p-4 text-center">
@@ -3818,7 +4765,7 @@
         function loadEmbeddedYouTubeVideo() {
             const { data, name } = currentTechniqueCtx;
             if (!data || !data.videoId) return;
-            document.getElementById('techniqueVideoSlot').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${data.videoId}?autoplay=1&rel=0" title="${escapeHTML(name)}" class="w-full h-full border-0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+            document.getElementById('techniqueVideoSlot').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(data.videoId)}?autoplay=1&rel=0" title="${escapeHTML(name)}" class="w-full h-full border-0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
         }
 
         function switchTechniqueTab(tab) {
@@ -3859,6 +4806,10 @@
         // ==================== 15. ИНИЦИАЛИЗАЦИЯ И СОБЫТИЯ ====================
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape') {
+                if (!document.getElementById('dialogModal').classList.contains('hidden')) {
+                    cancelActiveDialog();
+                    return;
+                }
                 closeTechniqueModal();
                 closeExercisePicker();
                 closeBackupModal();
@@ -3877,6 +4828,12 @@
         window.addEventListener('focus', syncTimerFromClock);
         window.addEventListener('online', updateOnlineStatusUI);
         window.addEventListener('offline', updateOnlineStatusUI);
+        window.addEventListener('hashchange', () => {
+            const hashView = (location.hash || '').replace('#', '').toLowerCase();
+            if (['workout', 'calendar', 'progress', 'catalog'].includes(hashView)) {
+                switchView(hashView);
+            }
+        });
 
         window.addEventListener('beforeinstallprompt', e => {
             e.preventDefault();
@@ -3898,6 +4855,7 @@
 
             restoreActiveTimer();
             renderTimerUI();
+            updateAIModeStatus();
 
             const hashView = (location.hash || '').replace('#', '').toLowerCase();
             const initialView = ['workout', 'calendar', 'progress', 'catalog'].includes(hashView) ? hashView : 'workout';
